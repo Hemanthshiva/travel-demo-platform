@@ -1,0 +1,81 @@
+<article class="result-card card" [class.flight-result-card]="kind === 'flight'" [class.holiday-result-card]="kind === 'holiday'">
+  @if (flight; as value) {
+    <div class="flight-card-main">
+      <div class="flight-card-heading">
+        <div><span class="eyebrow">{{ value.airline_name }} · {{ value.airline_code }} {{ value.flight_number }}</span><h3>{{ value.origin.city }} ({{ value.origin.code }}) → {{ value.destination.city }} ({{ value.destination.code }})</h3>@if (value.is_ai_generated) { <span class="example-badge">🤖 Example</span> }</div>
+
+      </div>
+      <div class="flight-itinerary" aria-label="Flight leg details">
+        <div class="flight-time"><span class="eyebrow">Departure</span><time [attr.datetime]="value.departure_time">{{ value.departure_time | date:'HH:mm' }}</time><span>{{ value.departure_time | date:'EEE, d MMM' }}</span><small>{{ value.origin.code }} · {{ value.origin.city }}</small></div>
+        <div class="flight-route-line"><span class="flight-duration">{{ flightDurationLabel(value.duration_minutes) }}</span><span class="route-line" aria-hidden="true"><span></span></span><span class="flight-stop-count">{{ value.stops === 0 ? 'Nonstop' : value.stops + (value.stops === 1 ? ' stop' : ' stops') }}</span></div>
+        <div class="flight-time flight-arrival"><span class="eyebrow">Arrival</span><time [attr.datetime]="value.arrival_time">{{ value.arrival_time | date:'HH:mm' }}</time><span>{{ value.arrival_time | date:'EEE, d MMM' }}</span><small>{{ value.destination.code }} · {{ value.destination.city }}</small></div>
+      </div>
+      <div class="flight-meta"><span>{{ value.cabin_class }}</span>@if (value.is_ai_generated) { <span>Fictional demo schedule</span> } @else { <span>{{ value.available_seats }} seats left</span> }</div>
+    </div>
+    <aside class="flight-card-offer">
+      <div class="flight-price"><strong>{{ value.price | price:value.currency }}</strong><span>{{ value.indicative_price ? 'indicative estimate per traveller' : 'per traveller' }}</span></div>
+      @if (value.is_ai_generated && value.is_bookable === false) {
+        <button class="button-secondary" type="button" disabled>Not bookable</button>
+        <span class="id-note">This is not a live or bookable flight.</span>
+      } @else if (selectionId) {
+        <button class="button-primary" type="button" [attr.aria-pressed]="isSelected" (click)="select()">{{ isSelected ? 'Flight selected' : 'Select flight' }}</button>
+        @if (value.is_ai_generated) { <span class="id-note">Fictional flight snapshot; demo booking only, with no live inventory.</span> }
+      } @else {
+        <button class="button-secondary" type="button" disabled>Select unavailable</button>
+        <span class="id-note">A Catalog booking selection is not available for this result.</span>
+      }
+    </aside>
+  }
+  @if (hotel; as value) {
+    <div class="result-art hotel-art" aria-hidden="true"><span>⌂</span><small>HOTEL</small></div>
+    <div class="result-body">
+      <div class="result-main"><div><span class="eyebrow">{{ value.city }}@if (value.country) {, {{ value.country }} }</span><h3>{{ value.name }}</h3>@if (value.is_ai_generated) { <span class="example-badge">🤖 Example</span> }<p>{{ value.address }}</p></div><div class="price-block">@if (value.guest_rating !== null) { <span class="rating">★ {{ value.guest_rating.toFixed(1) }}</span> }<span class="price">{{ value.lowest_nightly_price | price:value.currency }}</span><span class="muted">{{ value.indicative_price ? 'indicative estimate per night' : 'per night' }}</span></div></div>
+      <p class="description">{{ value.description }}</p><div class="result-meta">@for (amenity of value.amenities.slice(0, 4); track amenity) { <span>{{ amenity }}</span> }</div>
+    </div>
+  }
+  @if (holiday; as value) {
+    <img class="holiday-result-image" [src]="holidayImage(value.destination)" [alt]="value.destination + ' travel scenery'" />
+    <div class="result-body">
+      <div class="result-main">
+        <div>
+          <span class="eyebrow">{{ value.destination }}</span>
+          <h3>{{ value.name }}</h3>
+          <p class="holiday-subtitle">{{ value.duration_days }} days · {{ value.package_type }}</p>
+        </div>
+        @if (value.rating) {
+          <div class="holiday-rating" [attr.aria-label]="'Rating ' + value.rating.toFixed(1) + ' out of 5'">★ {{ value.rating.toFixed(1) }}</div>
+        }
+      </div>
+      <p class="description holiday-description">{{ value.description }}</p>
+      <div class="holiday-highlights">
+        <span>📍 {{ value.destination }}</span>
+        @for (item of value.included_items.slice(0, 3); track item) { <span>{{ item }}</span> }
+      </div>
+      <div class="holiday-result-footer">
+        <div><span class="price">{{ value.price | price:value.currency }}</span><span class="muted"> / person</span></div>
+        @if (value.is_ai_generated) { <span class="badge-ai">🤖 AI demo package · bookable test data</span> }
+        @if (!value.is_bookable) {
+          <button class="button-secondary" type="button" disabled>Not bookable</button>
+        } @else if (selectionId) {
+          <button class="btn btn-primary button-primary holiday-book-button" type="button" [attr.aria-pressed]="isSelected" (click)="select()">{{ isSelected ? 'Selected' : 'View & Book →' }}</button>
+        } @else {
+          <button class="button-secondary" type="button" disabled>Booking unavailable</button>
+        }
+      </div>
+    </div>
+  }
+  @if (kind === 'hotel') {
+    <div class="booking-action">
+      @if (hotel?.is_ai_generated && hotel.is_bookable === false) {
+        <button class="button-secondary" type="button" disabled aria-describedby="booking-id-note">Not bookable</button>
+        <span id="booking-id-note" class="id-note">Fictional stay idea only; this is not live or bookable hotel inventory.</span>
+      } @else if (selectionId) {
+        <button class="button-primary" type="button" [attr.aria-pressed]="isSelected" (click)="select()">{{ isSelected ? 'Selected' : 'Choose this trip' }}</button>
+        @if (hotel?.is_ai_generated) { <span class="id-note">Fictional hotel snapshot; demo booking only, with no live inventory.</span> }
+      } @else {
+        <button class="button-secondary" type="button" disabled aria-describedby="booking-id-note">Booking unavailable</button>
+        <span id="booking-id-note" class="id-note">A Catalog booking selection is not available for this result.</span>
+      }
+    </div>
+  }
+</article>

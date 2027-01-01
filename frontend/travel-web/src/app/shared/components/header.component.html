@@ -1,0 +1,45 @@
+<header class="header">
+  <div class="container header-inner">
+    <a routerLink="/" class="logo" aria-label="Wayfarer home">
+      <svg class="logo-mark compass-wave-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="25" r="19" fill="none" stroke="currentColor" stroke-width="2.4" />
+        <path d="M24 3 28 20 24 17 20 20 24 3Z" fill="#6ee7b7" />
+        <path d="m10 22 6 13 8-11 8 11 6-13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+        <path d="M14 38h20M18 42h12" fill="none" stroke="#6ee7b7" stroke-linecap="round" stroke-width="2.4" />
+        <path d="m24 46-3-6h6l-3 6Z" fill="#6ee7b7" />
+      </svg>
+      <span>wayfarer<span class="logo-dot">.</span></span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <ul class="nav-links">
+        <li><a routerLink="/search/flights" routerLinkActive="active"><span aria-hidden="true">→</span> Flights</a></li>
+        <li><a routerLink="/search/hotels" routerLinkActive="active"><span aria-hidden="true">▦</span> Hotels</a></li>
+        <li><a routerLink="/search/combined" routerLinkActive="active"><span aria-hidden="true">◇</span> Flights + Hotel <b>Save</b></a></li>
+        <li><a routerLink="/search/holidays" routerLinkActive="active"><span aria-hidden="true">◎</span> Holidays</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      @if (auth.isAuthenticated()) {
+        <a class="my-trips" routerLink="/bookings" aria-label="My trips">♧ <span>My Trips</span></a>
+        <div class="user-menu">
+          <button class="account-button" type="button" [matMenuTriggerFor]="userMenu" aria-label="Open account menu">
+            <span>{{ auth.displayName() }}</span>
+            <span class="user-avatar" aria-hidden="true">{{ auth.user()?.first_name?.slice(0, 1) }}</span>
+          </button>
+          <mat-menu #userMenu="matMenu">
+            <a mat-menu-item routerLink="/dashboard">Dashboard</a>
+            <a mat-menu-item routerLink="/profile">Profile</a>
+            <a mat-menu-item routerLink="/saved-searches">Saved searches</a>
+            <a mat-menu-item routerLink="/bookings">My bookings</a>
+            <button mat-menu-item (click)="signOut()">Sign out</button>
+          </mat-menu>
+        </div>
+      } @else {
+        <a class="my-trips" routerLink="/bookings" aria-label="My trips">♧ <span>My Trips</span></a>
+        <a class="signin-button" routerLink="/login">Sign in</a>
+      }
+    </div>
+  </div>
+</header>

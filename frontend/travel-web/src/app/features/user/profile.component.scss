@@ -1,0 +1,26 @@
+.profile-container { max-width: 880px; }
+.page-heading { padding: 1.6rem; margin-bottom: 1.1rem; border-radius: 1rem; color: #fff; background: #0f292e; }
+.page-heading .eyebrow { color: #72dfb7; }
+.page-heading h1 { margin: .35rem 0; color: #fff; font-size: clamp(1.8rem, 4vw, 2.45rem); }
+.page-heading p { margin: 0; color: #c3d1d2; }
+.profile-card { display: grid; gap: 1.2rem; padding: clamp(1.2rem, 4vw, 1.8rem); border: 1px solid #e1e8ed; border-radius: 1rem; }
+.profile-card-heading { display: flex; align-items: center; gap: .8rem; padding-bottom: 1rem; border-bottom: 1px solid #edf1f4; }
+.profile-mark { display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 2.5rem; place-items: center; border-radius: .75rem; color: #167451; background: #e8f7ef; }
+.profile-card-heading h2 { margin: 0; color: #273a4d; font-size: 1rem; }
+.profile-card-heading p { margin: .2rem 0 0; color: #8190a0; font-size: .7rem; }
+.profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.profile-card .form-field { max-width: none; }
+.profile-card .form-field label { color: #35485b; }
+.profile-card .form-field input { border-color: #d7e1e5; border-radius: .6rem; background: #fbfcfc; }
+.profile-card .form-field input:focus { border-color: #1a56db; background: #fff; }
+.profile-card small { font-size: .72rem; }
+.check-line { display: flex; align-items: center; gap: .7rem; padding: .85rem; border: 1px solid #e2e9ed; border-radius: .65rem; background: #f9fbfb; }
+.check-line input { width: 1rem; height: 1rem; accent-color: #167451; }
+.check-line span { display: grid; gap: .15rem; }
+.check-line strong { color: #35485b; font-size: .72rem; }
+.check-line small { color: #8190a0; font-size: .65rem; }
+.profile-actions { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding-top: .2rem; }
+.profile-actions > span { color: #8a97a4; font-size: .64rem; }
+.profile-card .button-primary { justify-self: start; min-width: 12rem; min-height: 2.7rem; border-radius: .6rem; }
+.notice { padding: .75rem 1rem; border: 1px solid #b6efd3; border-radius: .6rem; color: #15583f; background: #effdf5; }
+@media (max-width: 620px) { .profile-fields { grid-template-columns: 1fr; } .profile-actions { align-items: stretch; flex-direction: column; } .profile-card .button-primary { width: 100%; } }

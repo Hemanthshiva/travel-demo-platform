@@ -1,0 +1,143 @@
+<main class="landing-page">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-photo" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <div class="hero-copy">
+        <span class="hero-kicker"><span aria-hidden="true">✦</span> Wayfarer demo travel</span>
+        <h1 id="hero-title">Make room for <em>somewhere</em> new.</h1>
+        <p>Find your flight, your stay, or your next great story.</p>
+      </div>
+      <form class="hero-search" [formGroup]="searchForm" (ngSubmit)="searchPackages()">
+        <div class="hero-search-row">
+          <div class="form-group">
+            <label class="form-label" for="hero-destination">Where would you like to go?</label>
+            <input id="hero-destination" type="text" class="form-input" formControlName="destination" placeholder="City, region, or hotel name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero-departure">Departing</label>
+            <input id="hero-departure" type="date" class="form-input" [min]="today" formControlName="start_date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero-return">Returning</label>
+            <input id="hero-return" type="date" class="form-input" [min]="searchForm.controls.start_date.value || today" formControlName="return_date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hero-travellers">Travellers</label>
+            <select id="hero-travellers" class="form-input" formControlName="travellers">
+              <option value="1">1 Adult</option>
+              <option value="2">2 Adults</option>
+              <option value="3">2 Adults · 1 Child</option>
+            </select>
+          </div>
+        </div>
+        <div class="hero-search-actions">
+          <label class="flexible-date-check"><input type="checkbox" formControlName="flexible" /> Flexible dates (±3 days)</label>
+          @if (searchForm.touched && searchForm.hasError('invalidDateRange')) {
+            <p class="field-error" role="alert">Returning date must be on or after the departure date.</p>
+          }
+          <button class="btn btn-primary" type="submit">Search Packages</button>
+        </div>
+        <p class="demo-disclaimer">Demo travel search. Results and prices are fictional.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="container trending-section" aria-labelledby="destinations-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Trending now</span>
+        <h2 id="destinations-title">Trending destinations</h2>
+      </div>
+      <a class="text-link" routerLink="/search/holidays" [queryParams]="{ flexible: true }">Explore all holidays <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="trending-grid">
+      @for (destination of destinations; track destination.city) {
+        <a class="trending-card" [routerLink]="['/search/holidays']" [queryParams]="{ destination: destination.city, flexible: true }">
+          <img [src]="'https://images.unsplash.com/' + destination.image + '?w=600&q=80'" [alt]="destination.city" loading="lazy" />
+          <span class="trending-overlay" aria-hidden="true"></span>
+          <div class="trending-card-body">
+            <h3>{{ destination.city }}, {{ destination.country }}</h3>
+            <p>From £{{ destination.price }}/person <span>Demo price</span></p>
+          </div>
+        </a>
+      }
+    </div>
+  </section>
+
+  <section class="benefits-section" aria-label="Why book with Wayfarer">
+    <div class="container benefits-grid">
+      <article>
+        <span class="benefit-icon" aria-hidden="true">💰</span>
+        <div><h3>Clear Demo Pricing</h3><p>See fictional prices before you explore a package.</p></div>
+      </article>
+      <article>
+        <span class="benefit-icon" aria-hidden="true">🔄</span>
+        <div><h3>Explore at Your Pace</h3><p>Compare demo flights, stays, and holiday ideas.</p></div>
+      </article>
+      <article>
+        <span class="benefit-icon" aria-hidden="true">🔒</span>
+        <div><h3>Safe Test Checkout</h3><p>Demo payments only; no real charges are made.</p></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="featured page-section" aria-labelledby="featured-title">
+    <div class="container">
+      <div class="section-heading featured-heading">
+        <div><span class="eyebrow">A CHANGE OF SCENERY</span><h2 id="featured-title">Little escapes. Big feeling.</h2></div>
+        <a class="text-link" routerLink="/search/holidays">Explore all holidays <span aria-hidden="true">→</span></a>
+      </div>
+      @if (loading()) {
+        <travel-loading message="Finding featured getaways…" />
+      } @else if (packages().length > 0) {
+        @if (hasAiGeneratedPackages) {
+          <p class="recommendation-disclaimer" role="note">AI-generated holidays are fictional packages bookable with their displayed demo snapshot price. They are not live offers or real-world inventory.</p>
+        }
+        <div class="package-grid">
+          @for (holiday of packages(); track holiday.name; let index = $index) {
+            <a class="package-card" [class]="'package-card package-' + index" [routerLink]="['/search/holidays']" [queryParams]="{ destination: holiday.destination }">
+              <div class="package-art">
+                <span class="package-days">{{ holiday.duration_days }} DAYS, WELL SPENT</span>
+                <span class="package-art-mark" aria-hidden="true">✦</span>
+                <span class="package-art-place">{{ holiday.destination }}</span>
+              </div>
+              <div class="package-info">
+                <div class="package-meta"><span>{{ holiday.package_type }}</span>@if (holiday.is_ai_generated) { <span class="package-ai-badge">AI demo package</span> }<span>★ {{ holiday.rating?.toFixed(1) ?? 'New' }}</span></div>
+                <h3>{{ holiday.name }}</h3>
+                <p>{{ holiday.description }}</p>
+                <div class="package-bottom"><span>{{ holiday.is_ai_generated ? 'Demo price' : 'From' }}</span><strong>{{ holiday.price | price:holiday.currency }} <small>/ person</small></strong><span class="package-arrow" aria-hidden="true">↗</span></div>
+              </div>
+            </a>
+          }
+        </div>
+      } @else {
+        <div class="fallback-note card"><strong>Featured trips are on their way.</strong><span>Search the fictional catalogue to discover available holiday packages.</span></div>
+      }
+    </div>
+  </section>
+
+  @if (promotions().length > 0) {
+    <section class="container offers-section" aria-labelledby="offers-title">
+      <div class="offers-intro"><span class="eyebrow">A LITTLE SOMETHING EXTRA</span><h2 id="offers-title">Good trips.<br /><em>Good surprises.</em></h2><p>Use a demo offer when you book a fictional trip. No real payment is processed.</p></div>
+      <div class="offers-list" aria-label="Demo promotions">
+        @for (promotion of promotions().slice(0, 3); track promotion.code) {
+          <article class="offer-card">
+            <span class="offer-star" aria-hidden="true">✳</span>
+            <div><span class="offer-label">WAYFARER DEMO OFFER</span><strong>{{ promotion.code }}</strong><p>{{ promotion.description }}</p></div>
+            <span class="offer-arrow" aria-hidden="true">↗</span>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="container why-section" aria-labelledby="why-title">
+    <div class="why-heading"><span class="eyebrow">THE WAYFARER WAY</span><h2 id="why-title">Travel, with a little more thought.</h2><p>Fictional fares and destinations, made for finding your next idea.</p></div>
+    <div class="why-grid">
+      <article><span class="why-icon" aria-hidden="true">⌁</span><h3>Find your kind of trip</h3><p>Compare flights, stays, and packages in one calm place.</p></article>
+      <article><span class="why-icon" aria-hidden="true">✳</span><h3>Keep good ideas close</h3><p>Save a search and pick up your plans whenever you like.</p></article>
+      <article><span class="why-icon" aria-hidden="true">♡</span><h3>Plan without pressure</h3><p>Browse fictional travel inventory. No live booking or real payment.</p></article>
+    </div>
+  </section>
+</main>

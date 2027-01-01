@@ -1,0 +1,23 @@
+.header { height: 64px; padding: 0; border-bottom: 1px solid #163a41; background: #0f292e; }
+.header-inner { height: 64px; }
+.logo { display: inline-flex; align-items: center; gap: .55rem; color: #fff; font-size: 1.18rem; font-weight: 850; letter-spacing: -.03em; text-decoration: none; }
+.logo-mark { display: block; width: 34px; height: 34px; flex: 0 0 auto; padding: 2px; border-radius: 9px; color: #f8fafc; background: #091a1e; }
+.logo-dot { color: #34d399; }
+.nav-links { gap: 2px; }
+.nav-links a { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem .7rem; border-radius: 8px; color: #d8e2e4; font-size: .84rem; }
+.nav-links a span { color: #a8bac0; }
+.nav-links a b { padding: .12rem .38rem; border: 1px solid rgb(52 211 153 / 22%); border-radius: 99px; color: #6ee7b7; background: rgb(16 185 129 / 10%); font-size: .58rem; }
+.nav-links a.active, .nav-links a:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.header-actions { display: flex; align-items: center; gap: .7rem; }
+.my-trips { display: inline-flex; align-items: center; gap: .35rem; color: #d8e2e4; font-size: .82rem; font-weight: 700; text-decoration: none; }
+.signin-button { display: inline-flex; min-height: 36px; align-items: center; padding: .45rem .85rem; border-radius: 8px; color: #0f292e; background: #fff; font-size: .82rem; font-weight: 800; text-decoration: none; }
+.user-menu { justify-self: end; }
+.account-button { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; color: var(--text-dark); background: transparent; font: inherit; }
+.account-button:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 768px) {
+  .header-inner { flex-wrap: wrap; gap: .75rem; }
+  .header-inner nav { order: 3; width: 100%; }
+  .nav-links { width: 100%; gap: 1rem; overflow-x: auto; padding-bottom: .2rem; }
+  .nav-links a { white-space: nowrap; font-size: .82rem; }
+  .user-menu { margin-left: auto; }
+}

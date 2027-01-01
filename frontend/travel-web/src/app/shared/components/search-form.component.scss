@@ -1,0 +1,22 @@
+.search-form { padding: clamp(1.1rem, 3vw, 2rem); }
+.flight-search-form { color: white; border-color: transparent; background: #3478d4; box-shadow: 0 14px 32px rgb(28 76 139 / 18%); }
+.flight-search-form .eyebrow, .flight-search-form .form-heading h2, .flight-search-form .form-field label, .flight-search-form .secure-note, .flight-search-form .form-hint { color: white; }
+.flight-search-form .advanced-date-options summary { color: white; }
+.flight-search-form .button-primary { background: #4cb4e7; }
+.flight-search-form .button-primary:hover { background: #279bd7; }
+.flight-search-form .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1050px) { .flight-search-form .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .flight-search-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.form-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.form-heading h2 { margin: .2rem 0 0; font-size: 1.45rem; }
+.secure-note, .form-hint { margin: 0; color: var(--muted); font-size: .84rem; }
+.form-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.form-actions .button-primary { min-width: 11rem; }
+.flexible-date-option { display: flex; align-items: center; gap: .55rem; }
+.flexible-date-option input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--brand); }
+.flexible-date-option label { font-size: .9rem; font-weight: 700; }
+.advanced-date-options { grid-column: 1 / -1; padding-top: .25rem; }
+.advanced-date-options summary { width: fit-content; color: var(--brand); cursor: pointer; font-size: .88rem; font-weight: 750; }
+.advanced-date-options .flexible-date-option { margin-top: .75rem; }
+.advanced-date-options .form-hint { margin-top: .45rem; max-width: 48rem; line-height: 1.5; }
+@media (max-width: 520px) { .flight-search-form .form-grid { grid-template-columns: 1fr; } .form-heading { align-items: start; flex-direction: column; } .form-actions { align-items: stretch; flex-direction: column; } .form-actions .button-primary { width: 100%; } }

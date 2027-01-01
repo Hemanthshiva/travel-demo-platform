@@ -38,6 +38,8 @@ out-tsc/
 **/.angular/
 coverage/
 **/coverage/
+newUI_prototype.html
+**/newUI_prototype.html
 
 # Local databases and runtime output
 *.db

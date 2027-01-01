@@ -1,0 +1,60 @@
+.result-card { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; overflow: hidden; margin-bottom: 1rem; border: 1px solid #e1e8ed; border-radius: .95rem; box-shadow: 0 3px 12px rgb(22 46 55 / 5%); }
+.result-art { display: grid; align-content: end; justify-items: start; min-height: 10rem; padding: 1rem; color: #fff; background: #386e65; }
+.result-art span { font-size: 2.2rem; line-height: 1; }
+.result-art small { margin-top: .6rem; font-weight: 800; letter-spacing: .12em; }
+.flight-art { background: linear-gradient(145deg, #305878, #8fb6bc); }
+.hotel-art { background: linear-gradient(145deg, #845e45, #d9b37b); }
+.holiday-art { background: linear-gradient(145deg, #266356, #9db878); }
+
+.result-body { min-width: 0; padding: 1.15rem 1.3rem; }
+.result-main { display: flex; justify-content: space-between; gap: 1rem; }
+.result-main h3 { margin: .2rem 0; font-size: 1.22rem; }
+.result-main p, .description { margin: .2rem 0; color: var(--muted); font-size: .9rem; }
+.price-block { display: flex; flex-direction: column; align-items: end; white-space: nowrap; }
+.price { color: #0f292e; font-size: 1.25rem; font-weight: 850; }
+.price-block .muted { font-size: .75rem; }
+.rating { color: #885c0d; font-size: .88rem; font-weight: 800; }
+.demo-package-badge { display: inline-block; padding: .2rem .5rem; border: 1px solid var(--demo-badge-border); border-radius: 99px; color: var(--accent); background: var(--demo-badge-bg); font-size: .68rem; font-weight: 750; }
+.example-badge { display: inline-block; width: fit-content; padding: .2rem .5rem; border: 1px solid var(--demo-badge-border); border-radius: 99px; color: var(--accent); background: var(--demo-badge-bg); font-size: .72rem; font-weight: 750; }
+.holiday-result-card { grid-template-columns: 280px minmax(0, 1fr); margin-bottom: 20px; }
+.holiday-result-image { width: 100%; height: 200px; object-fit: cover; }
+.holiday-result-card .result-body { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
+.holiday-result-card .result-main { align-items: flex-start; }
+.holiday-result-card .result-main h3 { margin-bottom: 4px; font-size: 1.25rem; font-weight: 650; }
+.holiday-subtitle { margin: 0 0 12px; color: var(--text-light); font-size: .875rem; }
+.holiday-rating { color: #f59e0b; font-weight: 650; white-space: nowrap; }
+.holiday-description { margin: 0 0 12px; }
+.holiday-highlights { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.holiday-highlights span { padding: 4px 10px; border-radius: 20px; color: var(--text-medium); background: #f2f3f5; font-size: 13px; }
+.holiday-highlights span:first-child { color: #008a20; background: #e8ffea; }
+.holiday-result-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 12px; }
+.holiday-book-button { width: auto; padding: 10px 24px; }
+.result-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.result-meta span { padding: .2rem .55rem; border-radius: 99px; color: #385750; background: #edf4ee; font-size: .76rem; }
+.booking-action { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .45rem; width: 11.5rem; padding: 1rem; border-left: 1px solid var(--line); }
+.flight-result-card { grid-template-columns: minmax(0, 1fr) 13rem; }
+.flight-card-main { min-width: 0; padding: 1rem 1.2rem; }
+.flight-card-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.flight-card-heading h3 { margin: .3rem 0 0; font-size: 1.12rem; }
+.flight-itinerary { display: grid; grid-template-columns: minmax(6rem, .8fr) minmax(8rem, 1fr) minmax(6rem, .8fr); gap: 1rem; align-items: center; padding: 1rem 0 .8rem; }
+.flight-time { display: grid; gap: .12rem; }
+.flight-time time { color: var(--ink); font-size: 1.6rem; font-weight: 850; line-height: 1.1; }
+.flight-time > span:not(.eyebrow) { font-size: .86rem; font-weight: 650; }
+.flight-time small { color: var(--muted); font-size: .74rem; }
+.flight-arrival { text-align: right; }
+.flight-route-line { display: grid; justify-items: center; gap: .35rem; color: var(--muted); font-size: .76rem; }
+.route-line { position: relative; width: 100%; height: 2px; background: #d3ded9; }
+.route-line span { position: absolute; top: 50%; left: 50%; width: .55rem; height: .55rem; border: 2px solid #16835d; border-radius: 50%; background: white; transform: translate(-50%, -50%); }
+.flight-duration { color: var(--ink); font-weight: 750; }
+.flight-stop-count { color: #16835d; font-weight: 750; }
+.flight-meta { display: flex; flex-wrap: wrap; gap: .45rem; padding-top: .65rem; border-top: 1px solid var(--line); }
+.flight-meta span { padding: .2rem .55rem; border-radius: 99px; color: #385750; background: #edf4ee; font-size: .76rem; }
+.flight-card-offer { display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: .65rem; padding: 1rem; border-left: 1px solid var(--line); background: #f8faf9; }
+.flight-price { display: flex; flex-direction: column; align-items: flex-start; }
+.flight-price strong { color: #0f292e; font-size: 1.55rem; font-weight: 850; }
+.flight-price span { color: var(--muted); font-size: .73rem; }
+.flight-card-offer .id-note { max-width: none; margin: 0; text-align: left; }
+.flight-card-offer .button-primary, .flight-card-offer .button-secondary { width: 100%; }
+.id-note { max-width: 10rem; color: var(--muted); font-size: .7rem; line-height: 1.35; text-align: center; }
+@media (max-width: 780px) { .result-card { grid-template-columns: 7rem minmax(0, 1fr); } .holiday-result-card { grid-template-columns: 220px minmax(0, 1fr); } .flight-result-card { grid-template-columns: minmax(0, 1fr); } .result-art { grid-row: span 2; } .booking-action { grid-column: 2; width: auto; align-items: start; padding: 0 1.1rem 1.1rem; border: 0; } .flight-card-offer { display: grid; grid-template-columns: 1fr auto; align-items: center; border-top: 1px solid var(--line); border-left: 0; } .flight-card-offer .id-note { grid-column: 1 / -1; } .id-note { max-width: none; text-align: left; } }
+@media (max-width: 520px) { .result-card { grid-template-columns: 1fr; } .holiday-result-card { grid-template-columns: minmax(0, 1fr); } .holiday-result-image { height: 180px; } .holiday-result-card .result-body { padding: 1rem; } .holiday-result-footer { align-items: flex-start; } .holiday-book-button { width: 100%; } .flight-result-card { grid-template-columns: minmax(0, 1fr); } .flight-card-main { padding: 1rem; } .flight-card-heading { align-items: start; flex-direction: column; gap: .4rem; } .flight-itinerary { grid-template-columns: 1fr 1fr; gap: .55rem; } .flight-route-line { grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto minmax(2rem, 1fr) auto; align-items: center; width: 100%; } .flight-arrival { text-align: right; } .flight-card-offer { grid-template-columns: 1fr; } .flight-card-offer .id-note { grid-column: auto; } .result-art { min-height: 5rem; display: flex; align-items: center; gap: .5rem; } .result-art span { font-size: 1.5rem; } .result-art small { margin: 0; } .result-main { align-items: start; flex-direction: column; } .price-block { align-items: start; } .booking-action { grid-column: auto; } }

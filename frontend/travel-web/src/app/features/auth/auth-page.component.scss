@@ -1,0 +1,19 @@
+.auth-page { display: grid; place-items: center; min-height: 70vh; padding: 2rem 1rem; }
+.auth-card { display: grid; grid-template-columns: .75fr 1.25fr; width: min(850px, 100%); overflow: hidden; border: 1px solid #e1e8ed; border-radius: 1.2rem; box-shadow: 0 16px 44px rgb(15 41 46 / 10%); }
+.auth-illustration { position: relative; display: grid; place-items: center; min-height: 520px; overflow: hidden; color: white; background: radial-gradient(circle at 75% 22%, rgb(52 211 153 / 28%), transparent 27%), linear-gradient(145deg, #0f292e, #1d5553); }
+.auth-star { z-index: 2; display: grid; place-items: center; width: 5rem; height: 5rem; border: 1px solid rgb(255 255 255 / 55%); border-radius: 50%; color: #ffe3a1; background: rgb(255 255 255 / 10%); font-size: 2rem; }
+.orbit { position: absolute; width: 18rem; height: 18rem; border: 1px solid rgb(255 255 255 / 20%); border-radius: 50%; }
+.orbit-two { width: 27rem; height: 27rem; }
+.auth-caption { position: absolute; bottom: 2rem; left: 2rem; font-size: .7rem; font-weight: 850; letter-spacing: .17em; }
+.auth-content { padding: clamp(1.5rem, 5vw, 3.5rem); background: #fff; }
+.auth-content h1 { margin: .45rem 0; font-size: clamp(2rem, 4vw, 2.6rem); }
+.auth-content > p { margin-bottom: 1.4rem; }
+.auth-content form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.auth-content .form-field input { border-color: #d7e1e5; border-radius: .65rem; background: #fbfcfc; }
+.auth-content .form-field input:focus { border-color: #1a56db; background: #fff; }
+.auth-content .form-grid { grid-template-columns: 1fr 1fr; }
+.submit-button { width: 100%; min-height: 3rem; margin-top: .25rem; border-radius: .65rem; }
+.auth-switch { margin: 1.2rem 0 .5rem !important; font-size: .9rem; }
+.auth-switch a { font-weight: 800; }
+.legal-note { margin: .5rem 0 0 !important; color: var(--muted); font-size: .76rem; }
+@media (max-width: 620px) { .auth-page { padding-inline: .75rem; } .auth-card { grid-template-columns: 1fr; } .auth-illustration { min-height: 135px; } .auth-star { width: 3.5rem; height: 3.5rem; font-size: 1.5rem; } .orbit { width: 10rem; height: 10rem; } .orbit-two { width: 16rem; height: 16rem; } .auth-caption { right: 1rem; bottom: 1rem; left: auto; } .auth-content { padding: 1.4rem; } }

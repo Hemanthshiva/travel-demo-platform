@@ -1,0 +1,371 @@
+<section class="checkout-page">
+  <div class="container checkout-container">
+    @if (success(); as completedBooking) {
+      <div class="checkout-topbar confirmation-topbar no-print">
+        <a class="back-link" [routerLink]="searchRouteForBooking(completedBooking)">← <span>Back to search</span></a>
+        <ol class="checkout-progress" aria-label="Completed checkout steps">
+          <li class="progress-done"><span>✓</span> 1. Search</li>
+          <li class="progress-line" aria-hidden="true"></li>
+          <li class="progress-done"><span>✓</span> 2. Traveller &amp; Quote</li>
+          <li class="progress-line" aria-hidden="true"></li>
+          <li class="progress-done"><span>✓</span> 3. Payment &amp; Ticket</li>
+        </ol>
+      </div>
+    } @else {
+      <div class="checkout-topbar">
+        <a class="back-link" [routerLink]="searchRoute()">← <span>Back to selection</span></a>
+        <ol class="checkout-progress" aria-label="Checkout progress">
+          <li class="progress-done"><span>✓</span> 1. Search</li>
+          <li class="progress-line" aria-hidden="true"></li>
+          <li [class.progress-current]="!quote()" [class.progress-done]="quote()"><span>2</span> 2. Traveller &amp; Quote</li>
+          <li class="progress-line" aria-hidden="true"></li>
+          <li [class.progress-current]="!!quote()"><span>3</span> 3. Payment &amp; Ticket</li>
+        </ol>
+      </div>
+
+      <div class="checkout-heading">
+        <div>
+          <span class="eyebrow">Almost there</span>
+          <h1>Review and book</h1>
+        </div>
+        @if (demoNoticeVisible()) {
+          <aside class="demo-notice" role="note">
+            <strong>DEMO ONLY — no real payment will be processed.</strong>
+            <span>Choose a saved fictional test card after requesting your quote.</span>
+            <button type="button" aria-label="Dismiss demo notice" (click)="demoNoticeVisible.set(false)">×</button>
+          </aside>
+        }
+      </div>
+    }
+
+    @if (error()) { <travel-error [message]="error()" /> }
+
+    @if (success(); as booking) {
+      <article id="eTicketCard" class="confirmation-ticket">
+        <header class="confirmation-hero">
+          <div class="confirmation-hero-copy">
+            <div class="confirmation-badges">
+              <span class="confirmed-pill"><span aria-hidden="true">{{ booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? '✓' : '•' }}</span> {{ bookingStatusLabel(booking.status) }} · Demo Sandbox</span>
+              @if (booking.contact_email) { <span class="contact-pill">✉ Contact: {{ booking.contact_email }}</span> }
+            </div>
+            <h1>{{ confirmationTitle(booking) }}</h1>
+            <p>{{ confirmationSubtitle(booking) }}</p>
+            <span class="confirmation-dates">{{ booking.start_date | date:'d MMM y':'UTC' }}@if (booking.end_date && booking.end_date !== booking.start_date) { – {{ booking.end_date | date:'d MMM y':'UTC' }} }</span>
+            @if (isAiDemoBooking(booking)) { <span class="ai-booking-label">Fictional AI-generated demo itinerary</span> }
+          </div>
+          <div class="reference-box">
+            <span>Booking reference</span>
+            <div>
+              <strong>{{ booking.booking_reference }}</strong>
+              <button class="copy-reference no-print" type="button" (click)="copyBookingReference(booking.booking_reference)">▢ Copy</button>
+            </div>
+            <small>{{ bookingStatusLabel(booking.status) }}</small>
+            <span class="copy-message" role="status" aria-live="polite">{{ copyMessage() }}</span>
+          </div>
+        </header>
+
+        <section class="confirmation-itinerary" aria-label="Confirmed itinerary">
+          <div class="confirmation-section-heading">
+            <div>
+              <h2>{{ booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? 'Confirmed itinerary' : 'Booking itinerary' }}</h2>
+              <p>Details are from the saved booking snapshot.</p>
+            </div>
+            <button class="rules-toggle no-print" type="button" [attr.aria-expanded]="rulesExpanded()" (click)="toggleRules()">
+              {{ rulesExpanded() ? 'Hide' : 'Show' }} baggage &amp; booking rules <span aria-hidden="true">{{ rulesExpanded() ? '⌃' : '⌄' }}</span>
+            </button>
+          </div>
+
+          @for (item of booking.items; track item.id; let itemIndex = $index) {
+            @if (confirmationFlight(item); as flight) {
+              <article class="flight-leg-card">
+                <div class="flight-leg-header">
+                  <div>
+                    <span class="leg-type">{{ flightLegLabel(booking, item) }}</span>
+                    <strong>{{ flightDateLabel(flight.departureTime, flight.origin.timezone) }}</strong>
+                  </div>
+                  <div class="flight-meta">
+                    <span>{{ flight.airlineName }} · {{ flight.flightNumber }}</span>
+                    <span class="cabin-tag">{{ flight.cabinClass | titlecase }}</span>
+                    @if (isAiDemoBookingItem(item)) { <span class="ai-chip">Demo</span> }
+                  </div>
+                </div>
+                <div class="flight-route">
+                  <div class="flight-endpoint">
+                    <strong>{{ flightTimeLabel(flight.departureTime, flight.origin.timezone) }}</strong>
+                    <span>{{ flight.origin.code }} · {{ flight.origin.city }}</span>
+                    <small>{{ flight.origin.name }}</small>
+                  </div>
+                  <div class="flight-track">
+                    <span>{{ durationLabel(flight.durationMinutes) }}</span>
+                    <div><i></i><b>{{ flight.stops === 0 ? 'Nonstop' : flight.stops + (flight.stops === 1 ? ' stop' : ' stops') }}</b><i></i></div>
+                    <small>{{ item.quantity }} traveller{{ item.quantity === 1 ? '' : 's' }}</small>
+                  </div>
+                  <div class="flight-endpoint flight-arrival">
+                    <strong>{{ flightTimeLabel(flight.arrivalTime, flight.destination.timezone) }}</strong>
+                    <span>{{ flight.destination.code }} · {{ flight.destination.city }}</span>
+                    <small>{{ flight.destination.name }}</small>
+                  </div>
+                </div>
+              </article>
+            } @else {
+              <article class="booking-item-card">
+                <div>
+                  <span class="leg-type">{{ item.item_type | lowercase }}</span>
+                  <h3>{{ bookingItemName(item) }}</h3>
+                  <p>{{ booking.start_date | date:'d MMM y':'UTC' }}@if (booking.end_date && booking.end_date !== booking.start_date) { – {{ booking.end_date | date:'d MMM y':'UTC' }} }</p>
+                  @if (isAiDemoBookingItem(item)) { <span class="ai-chip">Fictional demo item</span> }
+                </div>
+                <strong>{{ item.total_price | price:booking.currency }}</strong>
+              </article>
+            }
+          }
+
+          @if (rulesExpanded()) {
+            <div class="booking-rules" role="region" aria-label="Baggage and booking rules">
+              <div><strong>Baggage</strong><span>Baggage allowances are not specified for this fictional demo inventory.</span></div>
+              <div><strong>Changes &amp; cancellations</strong><span>Cancellation deadline: {{ booking.cancellation_deadline | date:'d MMM y, HH:mm':'UTC' }} UTC. Eligible refunds and credits use the mock booking flow.</span></div>
+              <div><strong>Check-in</strong><span>Live airline check-in is not available for demo bookings.</span></div>
+            </div>
+          }
+        </section>
+
+        <div class="ticket-divider" aria-hidden="true"><i></i><i></i></div>
+
+        <section class="confirmation-details" aria-label="Traveller manifest and payment summary">
+          <article class="manifest-card">
+            <header><h2>Traveller manifest</h2><span>{{ bookingStatusLabel(booking.status) }}</span></header>
+            @for (traveller of booking.travellers; track traveller.id; let travellerIndex = $index) {
+              <div class="manifest-traveller">
+                <div><strong>{{ traveller.first_name }} {{ traveller.last_name }}</strong><span>{{ traveller.traveller_type | lowercase }}@if (travellerIndex === 0) { · Primary traveller }</span></div>
+              </div>
+            }
+            @if (booking.contact_email) {
+              <div class="manifest-contact"><span>Contact email</span><strong>{{ booking.contact_email }}</strong></div>
+            }
+          </article>
+
+          <article class="receipt-card">
+            <header><h2>Payment summary</h2><span>DEMO ONLY</span></header>
+            <div class="receipt-line"><span>Booking total</span><strong>{{ booking.total_amount | price:booking.currency }}</strong></div>
+            @if (booking.promotional_credit_amount > 0) {
+              <div class="receipt-line"><span>Promotional credits</span><strong>−{{ booking.promotional_credit_amount | price:booking.currency }}</strong></div>
+            }
+            <div class="receipt-line"><span>{{ paymentStatusLabel(booking.status) }}</span><strong>{{ booking.payment_amount | price:booking.currency }}</strong></div>
+            <div class="receipt-total">
+              <div><strong>Total trip price</strong><small>Fictional booking · No real payment processed</small></div>
+              <b>{{ booking.total_amount | price:booking.currency }}</b>
+            </div>
+            <p class="payment-demo-disclaimer"><strong>DEMO ONLY — no real payment will be processed.</strong></p>
+            @if (isAiDemoBooking(booking)) {
+              <p class="receipt-note">AI-generated demo booking. Standard cancellation and mock credit restoration rules apply.</p>
+            }
+          </article>
+        </section>
+
+        <footer class="confirmation-actions no-print">
+          <a class="help-link" routerLink="/chat">ⓘ Need help with this booking?</a>
+          <div>
+            <button class="print-button" type="button" (click)="printTicket()">Print e-ticket</button>
+            <a class="button-primary view-booking-button" [routerLink]="['/bookings', booking.id]">View booking →</a>
+          </div>
+        </footer>
+      </article>
+    } @else if (!draft()) {
+      <section class="card checkout-outcome">
+        <h2>No booking selection</h2>
+        <p>Choose a bookable Catalog result or a fictional demo result from search before continuing.</p>
+        <a routerLink="/search/flights">Return to flight search</a>
+      </section>
+    } @else {
+      @if (loading()) { <travel-loading message="Preparing secure demo checkout…" /> }
+
+      <div class="checkout-layout">
+        <div class="checkout-main">
+          <section class="card traveller-card" aria-labelledby="traveller-heading">
+            <header class="card-heading">
+              <div>
+                <div class="heading-title">
+                  <span class="step-badge">1</span>
+                  <h2 id="traveller-heading">Traveller and contact details</h2>
+                </div>
+                <p>Enter details exactly as they appear on your passport or government ID.</p>
+              </div>
+              @if (!quote()) {
+                <button class="quick-fill" type="button" (click)="fillDemoTraveller()">✦ Quick-fill demo traveller</button>
+              }
+            </header>
+
+            @if (!quote()) {
+              <form class="traveller-form" [formGroup]="form" (ngSubmit)="requestQuote()">
+                <div formArrayName="travellers" class="traveller-list">
+                  @for (group of travellers.controls; track $index) {
+                    <fieldset class="traveller" [formGroupName]="$index">
+                      <legend>Traveller {{ $index + 1 }}@if ($index === 0) { <span> (Primary)</span> }</legend>
+                      <div class="traveller-fields">
+                        <label for="first-name-{{ $index }}">First name <span class="required">*</span>
+                          <input id="first-name-{{ $index }}" formControlName="first_name" autocomplete="given-name" placeholder="e.g. Alex" required />
+                          @if (group.controls['first_name'].touched && group.controls['first_name'].hasError('required')) { <small class="field-error">Enter this traveller’s first name.</small> }
+                        </label>
+                        <label for="last-name-{{ $index }}">Last name <span class="required">*</span>
+                          <input id="last-name-{{ $index }}" formControlName="last_name" autocomplete="family-name" placeholder="e.g. Mercer" required />
+                          @if (group.controls['last_name'].touched && group.controls['last_name'].hasError('required')) { <small class="field-error">Enter this traveller’s last name.</small> }
+                        </label>
+                        <label for="dob-{{ $index }}">Date of birth
+                          <input id="dob-{{ $index }}" type="date" formControlName="date_of_birth" />
+                        </label>
+                        <label for="traveller-type-{{ $index }}">Traveller type
+                          <select id="traveller-type-{{ $index }}" formControlName="traveller_type">
+                            <option value="ADULT">Adult (16+ years)</option>
+                            <option value="CHILD">Child (2–15 years)</option>
+                            <option value="INFANT">Infant (under 2 years)</option>
+                          </select>
+                        </label>
+                      </div>
+                    </fieldset>
+                  }
+                </div>
+
+                <label class="contact-field" for="contact-email">Email for booking updates <span class="required">*</span>
+                  <input id="contact-email" type="email" formControlName="contact_email" autocomplete="email" placeholder="you@example.test" required />
+                  @if (form.controls.contact_email.touched && form.controls.contact_email.hasError('email')) { <small class="field-error">Enter a valid email address.</small> }
+                </label>
+
+                <footer class="quote-action">
+                  <span>Requesting a quote checks availability and locks the price for a limited time.</span>
+                  <button class="button-primary" type="submit" [disabled]="busy() || form.invalid">
+                    {{ busy() ? 'Requesting quote…' : 'Get live quote & continue →' }}
+                  </button>
+                </footer>
+              </form>
+            } @else {
+              <div class="traveller-confirmation">
+                <span class="confirmation-check">✓</span>
+                <div><strong>Traveller details received</strong><p>Quote expires {{ quote()!.expires_at | date:'d MMM y, HH:mm' }}.</p></div>
+              </div>
+            }
+          </section>
+
+          <section class="card payment-card" aria-labelledby="payment-heading">
+            <header class="card-heading payment-heading">
+              <div>
+                <div class="heading-title">
+                  <span class="step-badge" [class.step-badge-locked]="!quote()">2</span>
+                  <div>
+                    <h2 id="payment-heading">Payment method</h2>
+                    <p>{{ quote() ? 'Choose a saved demo card or apply promotional credits.' : 'Request your quote to unlock saved demo payment methods.' }}</p>
+                  </div>
+                </div>
+              </div>
+              <span class="status-pill" [class.status-ready]="quote()">{{ quote() ? '✓ Ready' : '♙ Locked' }}</span>
+            </header>
+            @if (!quote()) {
+              <div class="payment-locked">
+                <span class="fake-brand visa">VISA</span><span class="fake-brand mastercard">MC</span><span class="fake-brand amex">AMEX</span>
+                <p>Saved fictional test cards will be available after your fare is quoted.</p>
+              </div>
+            } @else {
+              <div class="payment-content">
+                <section class="credit-panel">
+                  <h3>Promotional credits</h3>
+                  @if (credits().length) { <p>Available balance: {{ availableCredit() | price:quote()!.currency }}</p> }
+                  @else { <p>No active promotional credits are available.</p> }
+                  <label for="credit-amount">Credits to apply
+                    <input id="credit-amount" type="number" min="0" [max]="quote()!.promo_credit_max" step="0.01" [formControl]="creditControl" (change)="previewCredit()" />
+                  </label>
+                  <small>Maximum for this quote: {{ quote()!.promo_credit_max | price:quote()!.currency }}</small>
+                </section>
+
+                @if (paymentQuote()?.payable) {
+                  <section class="card-entry" aria-label="Demo card payment">
+                    @if (cards().length) {
+                      <label for="saved-card">Saved demo card
+                        <select id="saved-card" [formControl]="cardControl">
+                          <option value="">Choose a demo card</option>
+                          @for (card of cards(); track card.id) {
+                            <option [value]="card.id">{{ cardBrandLabel(card.brand) }} ending in {{ card.last_four }} · Expires {{ card.expiry_month }}/{{ card.expiry_year }}</option>
+                          }
+                        </select>
+                      </label>
+                      <p class="card-safety-note">Saved demo card profiles only. No card number or security code is collected.</p>
+                      <label for="payment-outcome">Mock payment outcome
+                        <select id="payment-outcome" [formControl]="tokenControl">
+                          <option value="mock_success_token">Successful payment</option>
+                          <option value="mock_declined_token">Declined payment</option>
+                          <option value="mock_failed_token">Failed payment</option>
+                          <option value="mock_timeout_token">Timed-out payment</option>
+                        </select>
+                      </label>
+                    } @else {
+                      <p class="muted">{{ cardLoadError() || 'No demo cards are available for this account. Refresh checkout to retry setup.' }}</p>
+                    }
+                  </section>
+                } @else if (paymentQuote()) {
+                  <p class="credit-covered">Promotional credits cover this booking. No card payment is required.</p>
+                }
+
+                <button class="button-primary confirm-payment" type="button" (click)="confirmBooking()" [disabled]="busy() || !paymentQuote() || (!!paymentQuote()?.payable && !selectedDemoCard())">
+                  {{ busy() ? 'Processing demo booking…' : 'Pay & confirm — ' }}{{ (paymentQuote()?.payable ?? quote()!.subtotal) | price:quote()!.currency }}
+                </button>
+                <p class="payment-security-note">Demo payment only. No real charges are made.</p>
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="itinerary-card card" aria-labelledby="itinerary-heading">
+          <header class="itinerary-header">
+            <span>Your itinerary</span>
+            <h2 id="itinerary-heading">{{ bookingTypeLabel() }}</h2>
+          </header>
+          <div class="itinerary-content">
+            @if (quote(); as currentQuote) {
+              @for (item of currentQuote.items_snapshot; track $index) {
+                <article class="itinerary-item">
+                  <div class="itinerary-item-top">
+                    <span class="item-type">{{ item.item_type | lowercase }}</span>
+                    @if (item['start_date']) { <time>{{ item['start_date'] | date:'EEE, d MMM y' }}</time> }
+                  </div>
+                  <h3>{{ item['display_name'] }}</h3>
+                  @if (item['start_date'] && item['end_date']) { <p>{{ item['start_date'] | date:'d MMM y' }} – {{ item['end_date'] | date:'d MMM y' }}</p> }
+                  <div class="itinerary-item-bottom">
+                    @if (isAiDemoItem(item)) { <span class="ai-chip">AI demo</span> }
+                    <span>{{ item['quantity'] }} {{ item['quantity'] === 1 ? 'traveller / room' : 'travellers / rooms' }}</span>
+                    <strong>{{ item['total_price'] | price:currentQuote.currency }}</strong>
+                  </div>
+                </article>
+              }
+            } @else if (draft(); as currentDraft) {
+              <div class="draft-summary">
+                <span class="item-type">{{ bookingTypeLabel() }}</span>
+                <dl>
+                  <div><dt>Start date</dt><dd>{{ currentDraft.start_date | date:'d MMM y' }}</dd></div>
+                  @if (currentDraft.end_date) { <div><dt>End date</dt><dd>{{ currentDraft.end_date | date:'d MMM y' }}</dd></div> }
+                  <div><dt>Travellers</dt><dd>{{ currentDraft.traveller_count }}</dd></div>
+                  @if (currentDraft.booking_type === 'HOTEL' || currentDraft.booking_type === 'COMBINED') {
+                    <div><dt>Rooms</dt><dd>{{ currentDraft.room_count }}</dd></div>
+                  }
+                </dl>
+                <p class="quote-prompt">Request a server-priced quote to see your itinerary and final total.</p>
+              </div>
+            }
+
+            <div class="fare-breakdown">
+              <div class="breakdown-heading"><strong>Fare breakdown</strong><span>{{ quote() ? 'Quoted' : 'Estimate' }}</span></div>
+              @if (quote(); as currentQuote) {
+                <div class="breakdown-row"><span>Subtotal</span><strong>{{ currentQuote.subtotal | price:currentQuote.currency }}</strong></div>
+                <div class="breakdown-row"><span>Promotional credits</span><strong>−{{ (paymentQuote()?.credits_applied ?? 0) | price:currentQuote.currency }}</strong></div>
+                <div class="breakdown-total"><div><strong>Total price</strong><small>Includes applicable taxes and fees</small></div><b>{{ (paymentQuote()?.payable ?? currentQuote.subtotal) | price:currentQuote.currency }}</b></div>
+              } @else {
+                <p class="estimate-note">Your confirmed price will appear here after the quote is created.</p>
+              }
+            </div>
+          </div>
+          <footer class="itinerary-footer">
+            <a routerLink="/chat">ⓘ Booking help</a>
+            <a routerLink="/bookings">My bookings →</a>
+          </footer>
+        </aside>
+      </div>
+    }
+  </div>
+</section>

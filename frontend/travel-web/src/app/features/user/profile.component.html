@@ -1,0 +1,20 @@
+<section class="page-section"><div class="container profile-container">
+  <div class="page-heading"><span class="eyebrow">Your account</span><h1>Profile & preferences</h1><p class="muted">Choose how Wayfarer presents your travel details.</p></div>
+  @if (loading()) { <travel-loading message="Loading profile…" /> }
+  @if (error()) { <travel-error [message]="error()" /> }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (!loading()) {
+    <form class="profile-card card" [formGroup]="form" (ngSubmit)="save()">
+      <header class="profile-card-heading">
+        <span class="profile-mark" aria-hidden="true">✦</span>
+        <div><h2>Travel preferences</h2><p>Set the defaults used when you browse fictional trips.</p></div>
+      </header>
+      <div class="profile-fields">
+        <div class="form-field"><label for="currency">Preferred currency</label><input id="currency" formControlName="preferred_currency" maxlength="3" autocomplete="off" /><small class="muted">Three-letter currency code, for example GBP or EUR.</small>@if (form.controls.preferred_currency.touched && form.controls.preferred_currency.invalid) { <span class="field-error">Enter a three-letter currency code.</span> }</div>
+        <div class="form-field"><label for="language">Preferred language</label><input id="language" formControlName="preferred_language" maxlength="35" /><small class="muted">Language tag such as en-GB.</small>@if (form.controls.preferred_language.touched && form.controls.preferred_language.invalid) { <span class="field-error">Enter a valid language tag.</span> }</div>
+      </div>
+      <label class="check-line"><input type="checkbox" formControlName="notification_opt_in" /><span><strong>Demo notifications</strong><small>Toggle the notification preference on this demo profile.</small></span></label>
+      <footer class="profile-actions"><span>Preferences are saved to your demo profile.</span><button class="button-primary" type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Saving…' : 'Save preferences' }}</button></footer>
+    </form>
+  }
+</div></section>

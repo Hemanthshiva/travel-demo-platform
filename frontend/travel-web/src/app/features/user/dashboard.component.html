@@ -1,0 +1,13 @@
+<section class="page-section"><div class="container">
+  <div class="welcome"><div><span class="eyebrow">Your travel space</span><h1>Welcome back, {{ auth.user()?.first_name }}.</h1><p class="muted">Your plans, preferences, and saved ideas all in one place.</p></div><a class="button-primary" routerLink="/search/flights">Plan a new trip →</a></div>
+  @if (error()) { <travel-error [message]="error()" /> }
+  <div class="dashboard-grid">
+    <a class="dashboard-tile card" routerLink="/saved-searches"><span class="tile-icon">☆</span><strong>Saved searches</strong><span>Return to a search you loved</span><b>Manage →</b></a>
+    <a class="dashboard-tile card" routerLink="/bookings"><span class="tile-icon">▣</span><strong>My bookings</strong><span>See upcoming and past trips</span><b>View bookings →</b></a>
+    <a class="dashboard-tile card" routerLink="/profile"><span class="tile-icon">◎</span><strong>Profile &amp; preferences</strong><span>Currency: {{ profileCurrency() }}</span><b>Update profile →</b></a>
+  </div>
+  <div class="section-heading recent-heading"><div><span class="eyebrow">Recent activity</span><h2>Your latest bookings</h2></div><a class="text-link" routerLink="/bookings">All bookings →</a></div>
+  @if (loading()) { <travel-loading message="Loading your bookings…" /> }
+  @else if (bookings().length === 0) { <div class="empty card"><h3>No bookings yet</h3><p class="muted">When you book a demo trip, it will show up here.</p><a routerLink="/search/holidays">Find a getaway →</a></div> }
+  @else { <div class="booking-list">@for (booking of bookings(); track booking.id) { <a class="booking-row card" [routerLink]="['/bookings', booking.id]"><div><span class="eyebrow">{{ booking.booking_reference }} · {{ booking.booking_type }}</span><strong>{{ booking.start_date | date:'d MMM y' }}</strong><span class="muted">{{ booking.items.length }} item(s)</span></div><travel-status-badge [status]="booking.status" /><strong>{{ booking.total_amount | price:booking.currency }}</strong><span class="row-arrow" aria-hidden="true">→</span></a> }</div> }
+</div></section>

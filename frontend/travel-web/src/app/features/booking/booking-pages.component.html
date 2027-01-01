@@ -1,0 +1,275 @@
+<section class="booking-page">
+  <div class="container booking-container">
+    @if (bookingId) {
+      <a class="booking-back no-print" routerLink="/bookings">← All bookings</a>
+      @if (loading()) { <travel-loading message="Loading booking details…" /> }
+      @if (error()) { <travel-error [message]="error()" /> }
+
+      @if (booking(); as item) {
+        <header class="booking-hero">
+          <div class="booking-hero-copy">
+            <div class="hero-meta">
+              <div class="reference-pill">
+                <span>Ref</span>
+                <strong>{{ item.booking_reference }}</strong>
+                <button class="no-print" type="button" (click)="copyBookingReference(item.booking_reference)">▢ Copy</button>
+              </div>
+              <span class="booking-status" [class.status-confirmed]="item.status === 'CONFIRMED' || item.status === 'COMPLETED'" [class.status-pending]="item.status === 'PENDING'" [class.status-inactive]="item.status === 'CANCELLED' || item.status === 'FAILED'">
+                <i aria-hidden="true"></i>{{ item.status | titlecase }}
+              </span>
+              <span class="copy-feedback" role="status" aria-live="polite">{{ copyMessage() }}</span>
+            </div>
+            <h1>{{ bookingTitle(item) }}</h1>
+            <p>{{ bookingSummary(item) }}</p>
+          </div>
+          <button class="print-ticket no-print" type="button" (click)="printTicket()">▧ Print E-Ticket</button>
+        </header>
+
+        <div class="booking-detail-grid">
+          <div class="booking-main">
+            @for (line of item.items; track line.id) {
+              @if (bookingFlightSnapshot(line); as flight) {
+                <article class="flight-card">
+                  <header class="flight-card-header">
+                    <div class="airline-mark">{{ flight.airline_code || '✈' }}</div>
+                    <div class="flight-carrier">
+                      <strong>{{ flight.airline_name }} · {{ flight.flight_number }}</strong>
+                      <span>{{ isAiDemoItem(line) ? 'Fictional demo itinerary' : 'Flight itinerary' }}</span>
+                    </div>
+                    <span class="cabin-pill">{{ flight.cabin_class | titlecase }}</span>
+                  </header>
+
+                  <div class="flight-card-body">
+                    <div class="flight-route">
+                      <div class="airport">
+                        <strong>{{ flightTimeLabel(flight.departure_time, flight.origin.timezone) }}</strong>
+                        <b>{{ flight.origin.code }}</b>
+                        <span>{{ flight.origin.name }}, {{ flight.origin.country }}</span>
+                        <time>{{ flightDateLabel(flight.departure_time, flight.origin.timezone) }}</time>
+                      </div>
+                      <div class="flight-track">
+                        <span>{{ durationLabel(flight.duration_minutes) }}</span>
+                        <div class="route-line">
+                          <i></i>
+                          <b>{{ flight.stops === 0 ? 'Nonstop' : flight.stops + (flight.stops === 1 ? ' stop' : ' stops') }}</b>
+                          <i></i>
+                        </div>
+                        <small>{{ flight.stops === 0 ? 'Direct flight' : 'Flight connection' }}</small>
+                      </div>
+                      <div class="airport airport-arrival">
+                        <strong>{{ flightTimeLabel(flight.arrival_time, flight.destination.timezone) }}</strong>
+                        <b>{{ flight.destination.code }}</b>
+                        <span>{{ flight.destination.name }}, {{ flight.destination.country }}</span>
+                        <time>{{ flightDateLabel(flight.arrival_time, flight.destination.timezone) }}</time>
+                      </div>
+                    </div>
+
+                    <div class="flight-card-footer">
+                      <span class="detail-chip">Baggage details not provided</span>
+                      <button class="rules-button no-print" type="button" [attr.aria-expanded]="fareRulesExpanded()" (click)="toggleFareRules()">
+                        Flight &amp; fare rules <span aria-hidden="true">{{ fareRulesExpanded() ? '⌃' : '⌄' }}</span>
+                      </button>
+                    </div>
+
+                    @if (fareRulesExpanded()) {
+                      <div class="fare-rules" role="region" aria-label="Flight and fare rules">
+                        <div><strong>Flight details</strong><span>{{ flight.airline_name }} · {{ flight.flight_number }} · {{ flight.cabin_class | titlecase }}</span></div>
+                        <div><strong>Changes</strong><span>Changing booked dates or items is not available. If eligible, cancel the booking and make a new search.</span></div>
+                        <div><strong>Check-in</strong><span>Live airline check-in and boarding services are not available for this demo booking.</span></div>
+                      </div>
+                    }
+
+                    @if (item.status === 'CONFIRMED') {
+                      <div class="deadline-banner">
+                        <span aria-hidden="true">✓</span>
+                        <p><strong>Cancellation deadline: {{ item.cancellation_deadline | date:'d MMM y, HH:mm':'UTC' }} UTC.</strong> Mock payment refunds and promotional credit restoration are handled by the booking service when cancellation is eligible.</p>
+                      </div>
+                    }
+                  </div>
+                </article>
+              } @else {
+                <article class="travel-item-card">
+                  <span class="item-kind">{{ line.item_type | lowercase }}</span>
+                  @if (demoHotelSnapshot(line); as hotel) {
+                    <h2>{{ hotel.name }} · {{ hotel.city }}</h2>
+                    <p>{{ hotel.description }}</p>
+                    <p><strong>Address</strong> · {{ hotel.address }}@if (hotel.country) {, {{ hotel.country }} }</p>
+                    <p><strong>Stay</strong> · {{ hotel.check_in | date:'d MMM y':'UTC' }} – {{ hotel.check_out | date:'d MMM y':'UTC' }}</p>
+                    @if (hotel.amenities.length) { <p><strong>Amenities</strong> · {{ hotel.amenities.join(', ') }}</p> }
+                  } @else if (demoPackageSnapshot(line); as holiday) {
+                    <h2>{{ holiday.name }} · {{ holiday.destination }}</h2>
+                    <p>{{ holiday.description }}</p>
+                    <p><strong>Package</strong> · {{ holiday.package_type }} · {{ holiday.duration_days }} days · {{ holiday.rating.toFixed(1) }} / 5</p>
+                    <p><strong>Travel dates</strong> · {{ holiday.start_date | date:'d MMM y':'UTC' }} – {{ holiday.end_date | date:'d MMM y':'UTC' }}</p>
+                    @if (holiday.included_items.length) { <p><strong>Included</strong> · {{ holiday.included_items.join(', ') }}</p> }
+                  } @else {
+                    <h2>{{ bookingItemName(line) }}</h2>
+                    <p>{{ item.start_date | date:'d MMM y':'UTC' }}@if (item.end_date && item.end_date !== item.start_date) { – {{ item.end_date | date:'d MMM y':'UTC' }} }</p>
+                    <p>Additional travel details are not included in this booking snapshot.</p>
+                  }
+                  @if (isAiDemoItem(line)) { <span class="demo-package-badge">Fictional AI demo item</span> }
+                </article>
+              }
+            }
+
+            <article class="traveller-card">
+              <header class="card-header">
+                <div>
+                  <h2>Traveller &amp; contact details</h2>
+                  <p>Passenger information saved with this booking</p>
+                </div>
+                @if (canManageBooking(item)) {
+                  <button class="edit-toggle no-print" type="button" (click)="editMode() ? exitEditMode() : enterEditMode()">
+                    {{ editMode() ? 'Close edit' : '✎ Edit details' }}
+                  </button>
+                }
+              </header>
+
+              @if (canManageBooking(item) && editMode()) {
+                <form class="traveller-edit-form no-print" [formGroup]="editForm" (ngSubmit)="saveBookingDetails()">
+                  <label class="contact-edit-field" for="booking-contact">Contact email
+                    <input id="booking-contact" type="email" formControlName="contact_email" autocomplete="email" />
+                  </label>
+                  <div formArrayName="travellers" class="traveller-edit-list">
+                    @for (traveller of travellerForms.controls; track $index) {
+                      <fieldset [formGroupName]="$index">
+                        <legend>Traveller {{$index + 1}} · {{ item.travellers[$index].traveller_type | titlecase }}</legend>
+                        <label>First name<input formControlName="first_name" maxlength="100" required /></label>
+                        <label>Last name<input formControlName="last_name" maxlength="100" required /></label>
+                        <label>Date of birth<input type="date" formControlName="date_of_birth" /></label>
+                        <label>Nationality<input formControlName="nationality" maxlength="80" /></label>
+                      </fieldset>
+                    }
+                  </div>
+                  <div class="edit-actions">
+                    <button class="button-secondary" type="button" (click)="exitEditMode()">Discard</button>
+                    <button class="button-primary" type="submit" [disabled]="editForm.invalid || saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>
+                  </div>
+                </form>
+              } @else {
+                <div class="traveller-read-view">
+                  <div class="contact-row"><span>Contact email for booking updates</span><strong>{{ item.contact_email || 'Not provided' }}</strong></div>
+                  @for (traveller of item.travellers; track traveller.id; let travellerIndex = $index) {
+                    <article class="traveller-manifest">
+                      <header>
+                        <strong>Traveller {{ travellerIndex + 1 }} · {{ traveller.traveller_type | titlecase }}</strong>
+                        @if (travellerIndex === 0) { <span>Primary passenger</span> }
+                      </header>
+                      <dl>
+                        <div><dt>Full name</dt><dd>{{ traveller.first_name }} {{ traveller.last_name }}</dd></div>
+                        <div><dt>Date of birth</dt><dd>{{ traveller.date_of_birth ? (traveller.date_of_birth | date:'d MMM y':'UTC') : 'Not provided' }}</dd></div>
+                        <div><dt>Nationality</dt><dd>{{ traveller.nationality || 'Not specified' }}</dd></div>
+                      </dl>
+                    </article>
+                  } @empty {
+                    <p class="empty-travellers">No traveller details are available for this booking.</p>
+                  }
+                </div>
+              }
+            </article>
+          </div>
+
+          <aside class="booking-sidebar">
+            <section class="payment-card">
+              <header class="card-header">
+                <h2>Payment breakdown</h2>
+                <span class="payment-status" [class.status-confirmed]="item.status === 'CONFIRMED' || item.status === 'COMPLETED'" [class.status-pending]="item.status === 'PENDING'">{{ paymentStatusLabel(item) }}</span>
+              </header>
+              <div class="payment-content">
+                @for (line of item.items; track line.id) {
+                  <div class="payment-line">
+                    <span>{{ bookingItemName(line) }} × {{ line.quantity }}</span>
+                    <strong>{{ line.total_price | price:item.currency }}</strong>
+                  </div>
+                }
+                @if (item.promotional_credit_amount > 0) {
+                  <div class="payment-line"><span>Promotional credits</span><strong>−{{ item.promotional_credit_amount | price:item.currency }}</strong></div>
+                }
+                <div class="payment-total">
+                  <div><strong>Total</strong><small>DEMO ONLY — no real payment will be processed.</small></div>
+                  <b>{{ item.total_amount | price:item.currency }}</b>
+                </div>
+                <div class="payment-settlement"><span>{{ paymentStatusLabel(item) }}</span><strong>{{ item.payment_amount | price:item.currency }}</strong></div>
+              </div>
+            </section>
+
+            <section class="manage-card no-print">
+              <header class="card-header"><h2>Manage trip</h2></header>
+              <div class="manage-content">
+                <a class="help-link" routerLink="/chat"><span>?</span><div><strong>Booking help</strong><small>Questions about this demo booking?</small></div><b aria-hidden="true">›</b></a>
+
+                @if (canManagePendingPayment(item)) {
+                  <div class="pending-payment">
+                    <h3>Payment is pending</h3>
+                    <p>Choose a saved demo card to retry. The booking total will not change.</p>
+                    @if (paymentCardsLoading()) { <travel-loading message="Loading saved demo cards…" /> }
+                    @else if (demoCards().length) {
+                      <label>Saved demo card
+                        <select [formControl]="pendingCardControl" [disabled]="paymentAttemptLocked()">
+                          @for (card of demoCards(); track card.id) { <option [value]="card.id">{{ card.brand }} ending in {{ card.last_four }}</option> }
+                        </select>
+                      </label>
+                      <label>Mock payment outcome
+                        <select [formControl]="pendingOutcomeControl" [disabled]="paymentAttemptLocked()">
+                          <option value="mock_success_token">Successful payment</option>
+                          <option value="mock_declined_token">Declined payment</option>
+                          <option value="mock_failed_token">Failed payment</option>
+                          <option value="mock_timeout_token">Timed-out payment</option>
+                        </select>
+                      </label>
+                      @if (paymentAttemptLocked()) { <p>Payment is still being verified. Retry with the same selection or cancel this booking.</p> }
+                      <button class="button-primary full-button" type="button" [disabled]="saving()" (click)="retryPayment(item)">{{ saving() ? 'Processing…' : 'Update payment & retry' }}</button>
+                    } @else {
+                      <p>Saved demo cards could not be loaded. {{ paymentCardError() }}</p>
+                    }
+                  </div>
+                }
+
+                @if (canManageBooking(item) || canCancelPendingBooking(item)) {
+                  <div class="cancel-zone">
+                    <button class="cancel-button" type="button" [disabled]="saving()" (click)="cancel(item)">Cancel booking</button>
+                    <small>Cancellation deadline: {{ item.cancellation_deadline | date:'d MMM y, HH:mm':'UTC' }} UTC</small>
+                  </div>
+                } @else if (item.status === 'CONFIRMED') {
+                  <p class="management-closed">Editing and cancellation are unavailable because the trip date has passed or the cancellation deadline has closed.</p>
+                }
+              </div>
+            </section>
+          </aside>
+        </div>
+      }
+    } @else {
+      <span class="eyebrow">Your travel space</span>
+      <h1 class="bookings-title">My bookings</h1>
+      <p class="muted">Manage confirmed, pending, and past demo trips.</p>
+      <form class="filters" [formGroup]="filterForm">
+        <label>Status
+          <select formControlName="status" (change)="loadBookings()">
+            <option value="">All statuses</option><option>CONFIRMED</option><option>PENDING</option><option>CANCELLED</option><option>FAILED</option><option>COMPLETED</option>
+          </select>
+        </label>
+        <label>Type
+          <select formControlName="booking_type" (change)="loadBookings()">
+            <option value="">All types</option><option>FLIGHT</option><option>HOTEL</option><option>HOLIDAY</option><option>COMBINED</option>
+          </select>
+        </label>
+      </form>
+      @if (error()) { <travel-error [message]="error()" /> }
+      @if (loading()) { <travel-loading message="Loading bookings…" /> }
+      @else if (bookings().length === 0) {
+        <travel-empty-state title="No bookings found" message="Try another filter or explore available trips." />
+      } @else {
+        <div class="booking-list">
+          @for (bookingItem of bookings(); track bookingItem.id) {
+            <a class="card booking-row" [routerLink]="['/bookings', bookingItem.id]">
+              <div><span class="eyebrow">{{ bookingItem.booking_reference }} · {{ bookingItem.booking_type }}</span><strong>{{ bookingItem.start_date | date:'d MMM y':'UTC' }}</strong><span class="muted">{{ bookingItem.items.length }} item(s)</span></div>
+              <travel-status-badge [status]="bookingItem.status" />
+              <strong>{{ bookingItem.total_amount | price:bookingItem.currency }}</strong>
+              <span aria-hidden="true">→</span>
+            </a>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>

@@ -1,0 +1,115 @@
+<section class="page-section search-page" [class.flight-search-page]="kind === 'flight'">
+  <div class="container">
+    @if (kind === 'flight' && flightSearchActive()) {
+      <div class="compact-search-bar" aria-label="Current flight search">
+        <div class="compact-route">
+          <strong>{{ searchForm.controls['origin'].value || 'Origin' }}</strong>
+          <span aria-hidden="true">⇄</span>
+          <strong>{{ searchForm.controls['destination'].value || 'Destination' }}</strong>
+        </div>
+        <p>
+          {{ searchForm.controls['departure_date'].value | date:'EEE, d MMM yyyy' }}
+          @if (searchForm.controls['return_date'].value) { – {{ searchForm.controls['return_date'].value | date:'EEE, d MMM yyyy' }} }
+          · {{ searchForm.controls['travellers'].value || 1 }} Traveller{{ +searchForm.controls['travellers'].value > 1 ? 's' : '' }}
+          · {{ searchForm.controls['cabin_class'].value || 'Economy' }}
+        </p>
+        <button class="button-secondary compact-edit" type="button" (click)="toggleFlightEditor()" aria-controls="flight-search-form">
+          ✎ Edit search
+        </button>
+      </div>
+    } @else if (kind !== 'flight') {
+      <div class="page-intro"><div><span class="eyebrow">Find your way</span><h1>{{ title }} <span class="title-accent">that take you further.</span></h1><p class="muted">Thoughtful trips, fictional fares, and room for a little spontaneity.</p></div></div>
+    }
+
+    @if (kind !== 'flight' || !flightSearchActive() || flightEditorOpen()) {
+      <travel-search-form [kind]="kind" [form]="searchForm" [busy]="loading() && results().length === 0" [suggestions]="suggestions()" (submitted)="submitSearch()" (suggestionQuery)="onSuggestionQuery($event)" />
+    }
+    @if (searchForm.hasError('invalidDateRange')) { <p class="field-error date-error" role="alert">{{ searchForm.getError('invalidDateRange') }}</p> }
+
+    @if (kind !== 'combined' && kind !== 'flight') {
+      <travel-filter-panel [kind]="resultKind" [form]="filterForm" (applied)="applyFilters()" (cleared)="clearFilters()" />
+    }
+
+    @if (auth.isAuthenticated() && total() > 0) {
+      <div class="save-search-row"><span class="muted">Keep these criteria handy for next time.</span>@if (!showSaveForm()) { <button class="button-secondary" type="button" (click)="toggleSaveForm()">☆ Save search</button> }</div>
+      @if (showSaveForm()) { <form class="save-search card" [formGroup]="saveForm" (ngSubmit)="saveSearch()"><div class="form-field"><label for="saved-search-name">Name this search</label><input id="saved-search-name" formControlName="display_name" maxlength="120" /></div><div class="action-row"><button class="button-primary" type="submit" [disabled]="saving() || saveForm.invalid">{{ saving() ? 'Saving…' : 'Save search' }}</button><button class="button-quiet" type="button" (click)="toggleSaveForm()">Cancel</button></div></form> }
+    }
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (error()) { <travel-error [message]="error()" /> }
+    @if (loading()) { <travel-loading message="Finding the right trip…" /> }
+
+    @if (selectedDraft(); as draft) {
+      <section class="selection-summary card" aria-labelledby="selection-summary-heading" aria-live="polite">
+        <div>
+          <span class="eyebrow">Your selection</span>
+          <h2 id="selection-summary-heading">{{ selectedSummary() }}</h2>
+          <p>{{ draft.start_date }} · @if (draft.booking_type === 'HOTEL') { {{ draft.room_count }} room(s), {{ draft.guest_count }} guest(s) } @else { {{ draft.traveller_count }} traveller(s) }</p>
+          <span class="muted">Catalog inventory is checked at quote time; AI holiday packages use the displayed fictional demo snapshot.</span>
+        </div>
+        <div class="selection-actions">
+          <button class="button-quiet" type="button" (click)="clearSelection()">Clear selection</button>
+          <button class="button-primary" type="button" (click)="continueToBooking()">Continue to booking →</button>
+        </div>
+      </section>
+    }
+
+    @if (!loading() && !error() && hasAiGeneratedResults()) {
+      <p class="recommendation-disclaimer" role="note">AI-generated flights, hotels, and holiday packages are fictional, bookable demo data with snapshot pricing; they do not represent live offers or inventory.</p>
+    }
+
+    @if (!loading() && !error() && kind === 'flight' && flightResults().length > 0) {
+      <section class="flight-results-summary" aria-label="Flight search summary">
+        <div><span class="eyebrow">{{ total() }} flight options</span><h2>{{ flightResults()[0].origin.city }} → {{ flightResults()[0].destination.city }}</h2><p>{{ searchForm.controls['departure_date'].value | date:'EEE, d MMM yyyy' }}@if (searchForm.controls['return_date'].value) { – {{ searchForm.controls['return_date'].value | date:'EEE, d MMM yyyy' }} } · {{ searchForm.controls['travellers'].value }} traveller(s)</p>
+        @if (searchForm.controls['return_date'].value) { <p class="flight-return-note">Results show individual flight legs; the current Search API does not pair outbound and return flights.</p> }</div>
+      </section>
+      <div class="flight-results-layout">
+        <aside class="flight-filter-sidebar" aria-label="Flight filters">
+          <travel-filter-panel [kind]="'flight'" [form]="filterForm" (applied)="applyFilters()" (cleared)="clearFilters()" />
+        </aside>
+        <div class="flight-results-main">
+          <nav class="flight-sort-tabs" aria-label="Sort flight results">
+            <button type="button" [class.selected]="filterForm.controls['sort'].value === 'departure'" [attr.aria-pressed]="filterForm.controls['sort'].value === 'departure'" (click)="selectFlightSort('departure')"><strong>Earliest departure</strong><span>Departure time</span></button>
+            <button type="button" [class.selected]="filterForm.controls['sort'].value === 'price'" [attr.aria-pressed]="filterForm.controls['sort'].value === 'price'" (click)="selectFlightSort('price')"><strong>Cheapest</strong><span>Lowest fare</span></button>
+            <button type="button" [class.selected]="filterForm.controls['sort'].value === 'duration'" [attr.aria-pressed]="filterForm.controls['sort'].value === 'duration'" (click)="selectFlightSort('duration')"><strong>Shortest flight</strong><span>Journey duration</span></button>
+          </nav>
+          @for (result of flightResults(); track $index) { <travel-result-card kind="flight" [item]="result" [isSelected]="isResultSelected(result)" (selected)="selectResult(result, $event)" /> }
+          @if (pages() > 1) { <nav class="pagination" aria-label="Flight result pages"><button class="button-secondary" type="button" [disabled]="page() <= 1" (click)="changePage(page() - 1)">← Previous</button><span aria-live="polite">Page {{ page() }} of {{ pages() }}</span><button class="button-secondary" type="button" [disabled]="page() >= pages()" (click)="changePage(page() + 1)">Next →</button></nav> }
+        </div>
+      </div>
+    }
+
+    @if (!loading() && !error() && kind !== 'combined' && kind !== 'flight' && results().length > 0) {
+      <div class="section-heading results-heading"><div><span class="eyebrow">{{ total() }} holiday packages@if (holidaySource() === 'catalog') { · Catalog inventory }@else if (holidaySource() === 'groq') { · AI demo packages }@else if (holidaySource() === 'mixed') { · Catalog + AI demo packages }</span><h2>Results for your trip</h2></div><span class="muted">Page {{ page() }} of {{ pages() }}</span></div>
+      @for (result of results(); track $index) { <travel-result-card [kind]="resultKind" [item]="result" [isSelected]="isResultSelected(result)" (selected)="selectResult(result, $event)" /> }
+      @if (pages() > 1) { <nav class="pagination" aria-label="Search result pages"><button class="button-secondary" type="button" [disabled]="page() <= 1" (click)="changePage(page() - 1)">← Previous</button><span aria-live="polite">Page {{ page() }} of {{ pages() }}</span><button class="button-secondary" type="button" [disabled]="page() >= pages()" (click)="changePage(page() + 1)">Next →</button></nav> }
+    }
+
+
+    @if (!loading() && !error() && kind === 'combined' && combined(); as trip) {
+      <div class="section-heading results-heading"><div><span class="eyebrow">{{ trip.bundles.length }} compatible pairings</span><h2>Flights + stays</h2></div></div>
+      @if (trip.bundles.length === 0) { <travel-empty-state title="No matching combinations</h2> yet" message="Try a nearby date or a different destination." /> }
+      @else { <div class="bundle-list">@for (bundle of trip.bundles; track $index) {
+        <article class="bundle-card card" [class.bundle-selected]="isBundleSelected(bundle)">
+          <div class="bundle-label"><span class="pill">FLIGHT + HOTEL</span><span class="muted">A compatible pairing</span></div>
+          <div class="bundle-parts">
+            <div><span class="eyebrow">{{ bundle.flight.airline_name }} · {{ bundle.flight.flight_number }}</span><h3>{{ bundle.flight.origin.city }} → {{ bundle.flight.destination.city }}</h3><p>{{ bundle.flight.departure_time | date:'EEE, d MMM · HH:mm' }} · {{ bundle.flight.duration_minutes }} min</p></div>
+            <span class="plus-mark" aria-hidden="true">+</span>
+            <div><span class="eyebrow">{{ bundle.hotel.city }}@if (bundle.hotel.country) {, {{ bundle.hotel.country }} }@if (bundle.hotel.star_rating !== null) { · ★ {{ bundle.hotel.star_rating }} }</span><h3>{{ bundle.hotel.name }}</h3><p>@if (bundle.hotel.guest_rating !== null) { {{ bundle.hotel.guest_rating.toFixed(1) }} / 5 guest rating } @else { Catalog guest rating unavailable }</p></div>
+          </div>
+          <div class="bundle-prices"><span>Flight <strong>{{ bundle.flight.price | price:bundle.flight.currency }}</strong></span><span>Hotel per night <strong>{{ bundle.hotel.lowest_nightly_price | price:bundle.hotel.currency }}</strong></span><span class="muted">Prices remain in their original currencies.</span></div>
+          @if (bundle.flight.source_item_id && bundle.hotel.source_item_id && bundle.flight.currency === bundle.hotel.currency) {
+            <button class="button-primary bundle-book-button" type="button" [attr.aria-pressed]="isBundleSelected(bundle)" (click)="startCombinedBooking(bundle)">{{ isBundleSelected(bundle) ? 'Combination selected' : 'Select this combination' }}</button>
+            <p class="bundle-book-note">Live Catalog availability and the final quote are checked at checkout.</p>
+          } @else if (bundle.flight.currency !== bundle.hotel.currency) {
+            <p class="id-note">This pairing cannot be quoted because the item currencies do not match.</p>
+          } @else {
+            <p class="id-note">A complete Catalog booking selection is not available for this pairing.</p>
+          }
+        </article>
+      }</div> }
+    }
+
+    @if (!loading() && !error() && !combined() && kind !== 'combined' && results().length === 0 && total() === 0 && page() > 0) { <travel-empty-state title="Your next trip is out there" message="Choose your dates and search to see fictional travel options." /> }
+  </div>
+</section>

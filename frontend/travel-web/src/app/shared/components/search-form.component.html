@@ -1,0 +1,43 @@
+<form id="flight-search-form" class="search-form card" [class.flight-search-form]="kind === 'flight'" [formGroup]="form" (ngSubmit)="submit()" aria-label="Travel search">
+  <div class="form-heading"><div><span class="eyebrow">Search</span><h2>{{ heading }}</h2></div><span class="secure-note">✦ Fictional travel inventory</span></div>
+  <datalist id="travel-suggestions">@for (suggestion of suggestions; track suggestion.value) { <option [value]="suggestion.code || suggestion.city || suggestion.value">{{ suggestion.label }}</option> }</datalist>
+  <div class="form-grid">
+    @switch (kind) {
+      @case ('flight') {
+        <div class="form-field"><label for="origin">From</label><input id="origin" formControlName="origin" list="travel-suggestions" autocomplete="off" placeholder="Airport code" (input)="emitSuggestionQuery($event)" /></div>
+        <div class="form-field"><label for="destination">To</label><input id="destination" formControlName="destination" list="travel-suggestions" autocomplete="off" placeholder="Airport code" (input)="emitSuggestionQuery($event)" /></div>
+        <div class="form-field"><label for="departure_date">Departure</label><input id="departure_date" type="date" formControlName="departure_date" /></div>
+        <div class="form-field"><label for="return_date">Return <span class="muted">(optional)</span></label><input id="return_date" type="date" formControlName="return_date" /></div>
+        <div class="form-field"><label for="travellers">Travellers</label><input id="travellers" type="number" min="1" max="9" formControlName="travellers" /></div>
+        <div class="form-field"><label for="cabin_class">Cabin</label><select id="cabin_class" formControlName="cabin_class"><option value="">Any cabin</option><option value="ECONOMY">Economy</option><option value="PREMIUM_ECONOMY">Premium economy</option><option value="BUSINESS">Business</option><option value="FIRST">First</option></select></div>
+      }
+      @case ('hotel') {
+        <div class="form-field"><label for="destination">Destination</label><input id="destination" formControlName="destination" list="travel-suggestions" autocomplete="off" placeholder="City or destination" (input)="emitSuggestionQuery($event)" />@if (form.controls['destination'].touched && form.controls['destination'].hasError('required')) { <small class="field-error">Enter a destination.</small> }</div>
+        <div class="form-field"><label for="check_in">Check in</label><input id="check_in" type="date" formControlName="check_in" required />@if (form.controls['check_in'].touched && form.controls['check_in'].hasError('required')) { <small class="field-error">Choose a check-in date.</small> }</div>
+        <div class="form-field"><label for="check_out">Check out</label><input id="check_out" type="date" formControlName="check_out" required />@if (form.controls['check_out'].touched && form.controls['check_out'].hasError('required')) { <small class="field-error">Choose a check-out date.</small> }</div>
+        <div class="form-field"><label for="rooms">Rooms</label><input id="rooms" type="number" min="1" max="5" formControlName="rooms" /></div>
+        <div class="form-field"><label for="guests">Guests</label><input id="guests" type="number" min="1" max="20" formControlName="guests" /></div>
+      }
+      @case ('holiday') {
+        <div class="form-field"><label for="destination">Destination or region</label><input id="destination" formControlName="destination" list="travel-suggestions" autocomplete="off" placeholder="Anywhere is fine" (input)="emitSuggestionQuery($event)" /></div>
+        <div class="form-field"><label for="start_date">Start date</label><input id="start_date" type="date" formControlName="start_date" /></div>
+        <div class="form-field"><label for="duration_days">Duration</label><select id="duration_days" formControlName="duration_days"><option value="">Any duration</option><option value="3">Long weekend · 3 days</option><option value="7">One week · 7 days</option><option value="14">Two weeks · 14 days</option></select></div>
+        <div class="form-field"><label for="travellers">Travellers</label><input id="travellers" type="number" min="1" max="9" formControlName="travellers" /></div>
+        <details class="advanced-date-options">
+          <summary>Advanced date matching</summary>
+          <div class="flexible-date-option"><input id="exact-dates" type="checkbox" formControlName="exact_dates" /><label for="exact-dates">Match package dates exactly</label></div>
+          <p class="form-hint">Flexible dates are used by default. Leave this off to include packages matching your destination and season even when their advertised dates differ.</p>
+        </details>
+      }
+      @case ('combined') {
+        <div class="form-field"><label for="origin">From</label><input id="origin" formControlName="origin" list="travel-suggestions" autocomplete="off" placeholder="Airport code" (input)="emitSuggestionQuery($event)" /></div>
+        <div class="form-field"><label for="destination">To</label><input id="destination" formControlName="destination" list="travel-suggestions" autocomplete="off" placeholder="City or airport" (input)="emitSuggestionQuery($event)" /></div>
+        <div class="form-field"><label for="departure_date">Departure</label><input id="departure_date" type="date" formControlName="departure_date" /></div>
+        <div class="form-field"><label for="return_date">Return <span class="muted">(optional)</span></label><input id="return_date" type="date" formControlName="return_date" /></div>
+        <div class="form-field"><label for="travellers">Travellers</label><input id="travellers" type="number" min="1" max="9" formControlName="travellers" /></div>
+        <div class="form-field"><label for="rooms">Rooms</label><input id="rooms" type="number" min="1" max="5" formControlName="rooms" /></div>
+      }
+    }
+  </div>
+  <div class="form-actions"><p class="form-hint">@if (kind === 'hotel') { Enter a destination and both stay dates to search. } @else { Dates and guest counts can be adjusted any time. }</p><button class="button-primary" type="submit" [disabled]="busy">{{ busy ? 'Searching…' : 'Search trips' }} <span aria-hidden="true">→</span></button></div>
+</form>
