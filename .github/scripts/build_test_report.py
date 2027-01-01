@@ -138,12 +138,65 @@ def category_chart_row(category: str, summary: dict[str, int]) -> str:
       </button>"""
 
 
+def report_panel(suite: str, cases: list[dict[str, str]]) -> str:
+    passed = sum(case["status"] == "Passed" for case in cases)
+    failed = sum(case["status"] == "Failed" for case in cases)
+    skipped = sum(case["status"] == "Skipped" for case in cases)
+    total = len(cases)
+    pass_rate = rate(passed, total)
+    status = "Failed" if failed else "Passing"
+    status_class = "failed" if failed else "passed"
+    categories = sorted({case["category"] for case in cases})
+    icon_class = "api" if "API" in categories else (
+        "integration" if "Integration" in categories else "ui"
+    )
+    category_pills = "".join(
+        f'<span class="category-pill {category.lower()}">{html.escape(category)}</span>'
+        for category in categories
+    )
+    title = {
+        "api testing": "API Testing Framework",
+        "backend": "Backend Unit & Integration",
+        "frontend": "Frontend",
+        "e2e": "Playwright UI & Integration",
+    }.get(suite.lower(), suite)
+    details = "".join(case_row(case) for case in cases)
+    return f"""
+      <details class="report-panel" data-report-panel>
+        <summary class="report-summary">
+        <span class="report-icon {icon_class}">{html.escape(suite[:3].upper())}</span>
+          <span class="report-heading">
+            <strong>{html.escape(title)}</strong>
+            <span class="report-categories">{category_pills}</span>
+          </span>
+          <span class="report-score">
+            <strong>{passed}<small> / {total}</small></strong>
+            <span>{pass_rate}% passed · {failed} failed · {skipped} skipped</span>
+          </span>
+          <span class="report-state {status_class}">{status}</span>
+          <span class="report-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="report-content">
+          <div class="report-content-heading">
+            <span>Individual test results</span>
+            <span>{total} test cases · {pass_rate}% pass rate</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Type</th><th>Test case &amp; failure details</th><th>Duration</th><th>Result</th></tr></thead>
+              <tbody>{details}</tbody>
+            </table>
+          </div>
+        </div>
+      </details>"""
+
+
 def case_row(case: dict[str, str]) -> str:
     status_class = case["status"].lower()
     detail = html.escape(case["details"])
-    details_html = f"<details><summary>Failure details</summary><pre>{detail}</pre></details>" if detail else ""
+    details_html = f'<pre class="failure-output">{detail}</pre>' if detail else ""
     return (
-        f"<tr data-category=\"{html.escape(case['category'], quote=True)}\" "
+        f"<tr class=\"test-case-row\" data-category=\"{html.escape(case['category'], quote=True)}\" "
         f"data-status=\"{html.escape(case['status'], quote=True)}\" "
         f"data-search=\"{html.escape((case['name'] + ' ' + case['suite']).lower(), quote=True)}\">"
         f"<td><span class=\"category-pill {case['category'].lower()}\">{html.escape(case['category'])}</span></td>"
@@ -183,8 +236,18 @@ def main() -> None:
     run_id = html.escape(os.environ.get("GITHUB_RUN_NUMBER", "local"))
     sha = html.escape(os.environ.get("GITHUB_SHA", "local"))[:12]
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    rows = "".join(case_row(case) for case in cases)
-    empty_message = "No tests match the selected filters." if cases else (
+    grouped_reports: dict[str, list[dict[str, str]]] = {}
+    for case in cases:
+        grouped_reports.setdefault(case["suite"], []).append(case)
+    report_order = {"api testing": 0, "backend": 1, "frontend": 2, "e2e": 3}
+    reports_html = "".join(
+        report_panel(suite, grouped_reports[suite])
+        for suite in sorted(
+            grouped_reports,
+            key=lambda name: (report_order.get(name.lower(), 4), name.lower()),
+        )
+    )
+    empty_message = "No test reports match the selected filters." if cases else (
         "JUnit reports were not found for this run."
     )
 
@@ -275,12 +338,34 @@ def main() -> None:
     .category-pill,.result {{ display:inline-flex; padding:4px 8px; border-radius:99px; font-size:9px; font-weight:850; }}
     .category-pill.api {{ color:#315f9d; background:#eaf1fc; }} .category-pill.ui {{ color:#7541a5; background:#f2eafb; }} .category-pill.integration {{ color:#14745a; background:#e5f4ed; }}
     .result.passed {{ color:#116347; background:#e4f4ed; }} .result.failed {{ color:#a8322c; background:#fcebea; }} .result.skipped {{ color:#74620e; background:#fbf4d8; }}
-    details {{ margin-top:8px; color:#a8322c; font-size:11px; }} summary {{ cursor:pointer; font-weight:750; }} pre {{ max-width:70vw; max-height:260px; overflow:auto; white-space:pre-wrap; color:#514d4d; font-size:10px; }}
-    .empty {{ padding:32px; color:var(--muted); text-align:center; }}
+    .report-list {{ display:grid; gap:9px; }}
+    .report-panel {{ overflow:hidden; border:1px solid var(--line); border-radius:13px; background:#fff; box-shadow:0 6px 20px #1d394307; }}
+    .report-summary {{ display:grid; grid-template-columns:40px minmax(150px,1fr) minmax(175px,auto) auto 15px; align-items:center; gap:13px; padding:14px 16px; color:var(--ink); list-style:none; cursor:pointer; }}
+    .report-summary::-webkit-details-marker {{ display:none; }}
+    .report-summary:hover {{ background:#f9fbfb; }}
+    .report-icon {{ width:36px; height:36px; display:grid; place-items:center; border-radius:11px; color:#315f9d; background:#eaf1fc; font-size:9px; font-weight:850; letter-spacing:.03em; }}
+    .report-icon.ui {{ color:#7541a5; background:#f2eafb; }}
+    .report-icon.integration {{ color:#14745a; background:#e5f4ed; }}
+    .report-heading {{ min-width:0; display:grid; gap:5px; }}
+    .report-heading>strong {{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }}
+    .report-categories {{ display:flex; flex-wrap:wrap; gap:4px; }}
+    .report-score {{ display:grid; gap:2px; text-align:right; }}
+    .report-score>strong {{ font-size:14px; }} .report-score small {{ color:var(--muted); font-size:11px; font-weight:600; }}
+    .report-score>span {{ color:var(--muted); font-size:9px; }}
+    .report-state {{ padding:5px 8px; border-radius:99px; font-size:9px; font-weight:850; }}
+    .report-state.passed {{ color:#116347; background:#e4f4ed; }} .report-state.failed {{ color:#a8322c; background:#fcebea; }}
+    .report-chevron {{ color:#72818a; transition:transform .2s ease; }}
+    .report-panel[open] .report-chevron {{ transform:rotate(180deg); }}
+    .report-content {{ padding:0 16px 16px; }}
+    .report-content-heading {{ display:flex; justify-content:space-between; gap:12px; margin:0 0 9px; color:var(--muted); font-size:10px; font-weight:700; }}
+    .report-content .table-wrap {{ box-shadow:none; }}
+    .failure-output {{ max-width:min(760px,65vw); max-height:240px; overflow:auto; margin:8px 0 0; padding:10px; border:1px solid #f4d5d2; border-radius:8px; color:#8f342f; background:#fff8f7; font:10px/1.5 ui-monospace,SFMono-Regular,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }}
+    .empty {{ padding:32px; border:1px dashed #cfd9dd; border-radius:13px; color:var(--muted); background:#fff; text-align:center; }}
+    .report-panel > summary {{ font-weight:750; }}
     footer {{ display:flex; justify-content:space-between; gap:16px; margin-top:19px; color:var(--muted); font-size:10px; }}
     [hidden] {{ display:none !important; }}
     @media(max-width:800px) {{ .visualizations {{ grid-template-columns:1fr; }} .metrics {{ grid-template-columns:repeat(2,minmax(0,1fr)); }} }}
-    @media(max-width:560px) {{ .mast-inner,main {{ padding-left:16px; padding-right:16px; }} .mast-inner {{ min-height:58px; }} main {{ padding-top:24px; }} .hero {{ align-items:flex-start; flex-direction:column; }} .run-link {{ padding:9px 12px; }} .metrics {{ gap:8px; }} .metric-card {{ padding:14px; }} .metric-value {{ font-size:25px; }} .panel {{ padding:15px; }} .donut-layout {{ gap:13px; }} .donut {{ width:145px; }} .filter-select {{ margin-left:0; }} .filter-search {{ flex:1; }} .table-wrap {{ overflow-x:auto; }} table {{ min-width:650px; }} footer {{ flex-direction:column; }} }}
+    @media(max-width:560px) {{ .mast-inner,main {{ padding-left:16px; padding-right:16px; }} .mast-inner {{ min-height:58px; }} main {{ padding-top:24px; }} .hero {{ align-items:flex-start; flex-direction:column; }} .run-link {{ padding:9px 12px; }} .metrics {{ gap:8px; }} .metric-card {{ padding:14px; }} .metric-value {{ font-size:25px; }} .panel {{ padding:15px; }} .donut-layout {{ gap:13px; }} .donut {{ width:145px; }} .filter-select {{ margin-left:0; }} .filter-search {{ flex:1; }} .report-summary {{ grid-template-columns:34px minmax(0,1fr) auto 13px; gap:9px; padding:12px; }} .report-score {{ grid-column:2; grid-row:2; text-align:left; }} .report-state {{ grid-column:3; grid-row:1 / span 2; }} .report-chevron {{ grid-column:4; grid-row:1 / span 2; }} .report-content {{ padding:0 10px 12px; }} .report-content-heading {{ align-items:flex-start; flex-direction:column; gap:2px; }} .table-wrap {{ overflow-x:auto; }} table {{ min-width:650px; }} footer {{ flex-direction:column; }} }}
     @media(prefers-reduced-motion:reduce) {{ *,*::before,*::after {{ scroll-behavior:auto !important; transition:none !important; }} }}
   </style>
 </head>
@@ -336,7 +421,7 @@ def main() -> None:
       </div>
     </section>
     <section>
-      <div class="section-head"><div><h2>Test case details</h2><p id="result-count" aria-live="polite">{total} tests · {passed} passed · {failures} failed · {skipped} skipped</p></div></div>
+      <div class="section-head"><div><h2>Test case details</h2><p id="result-count" aria-live="polite">{total} tests · {passed} passed · {failures} failed · {skipped} skipped</p><p>Open a component report to inspect individual test outcomes and failure output.</p></div></div>
       <div class="filter-bar" aria-label="Filter test cases">
         <button class="filter-chip" type="button" data-category-filter="all" aria-pressed="true">All types</button>
         <label class="sr-only" for="status-filter">Filter by result</label>
@@ -347,20 +432,16 @@ def main() -> None:
         <label class="sr-only" for="test-search">Search tests</label>
         <input class="filter-search" id="test-search" type="search" placeholder="Search test cases…">
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Type</th><th>Test case</th><th>Duration</th><th>Result</th></tr></thead>
-          <tbody id="test-cases">
-            {rows}
-            <tr id="empty-state" hidden><td colspan="4" class="empty">{empty_message}</td></tr>
-          </tbody>
-        </table>
+      <div id="test-reports" class="report-list">
+        {reports_html}
+        <div id="empty-state" class="empty" {"hidden" if cases else ""}>{empty_message}</div>
       </div>
     </section>
     <footer><span>Wayfarer · fictional travel data and mock-only payment tests</span><span>Workflow run {run_id} · <code>{sha}</code></span></footer>
   </main>
   <script>
-    const rows = [...document.querySelectorAll('#test-cases tr[data-category]')];
+    const rows = [...document.querySelectorAll('.test-case-row[data-category]')];
+    const reportPanels = [...document.querySelectorAll('[data-report-panel]')];
     const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
     const statusFilter = document.querySelector('#status-filter');
     const searchInput = document.querySelector('#test-search');
@@ -379,6 +460,9 @@ def main() -> None:
           && (!query || row.dataset.search.includes(query));
         row.hidden = !matches;
         if (matches) visible += 1;
+      }}
+      for (const report of reportPanels) {{
+        report.hidden = report.querySelector('.test-case-row:not([hidden])') === null;
       }}
       countLabel.textContent = `${{visible}} of ${{totalRows}} test cases shown`;
       emptyState.hidden = visible !== 0;
