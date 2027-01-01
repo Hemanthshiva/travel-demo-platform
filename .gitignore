@@ -1,0 +1,65 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependency directories
+node_modules/
+**/node_modules/
+.venv/
+**/.venv/
+venv/
+**/venv/
+
+# Python build and test artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.egg-info/
+
+# Frontend build and test artifacts
+dist/
+**/dist/
+out-tsc/
+**/out-tsc/
+.angular/
+**/.angular/
+coverage/
+**/coverage/
+
+# Local databases and runtime output
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+.contract-build/
+
+# Development plans and temporary notes
+plan.md
+*-plan.md
+*plan.md
+TODO.md
+NOTES.md
+**/plan.md
+**/*-plan.md
+**/*plan.md
+
+# Editors and operating-system files
+.vscode/
+.kilo/
+.idea/
+.DS_Store
+Thumbs.db
