@@ -1,5 +1,8 @@
 # Demo Travel Booking Platform
 
+[![CI](https://github.com/Hemanthshiva/travel-demo-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Hemanthshiva/travel-demo-platform/actions/workflows/ci.yml)
+[![Test Results](https://img.shields.io/badge/Test%20Results-GitHub%20Pages-blue)](https://hemanthshiva.github.io/travel-demo-platform/)
+
 A working full-stack learning project for Angular, FastAPI microservices, Docker Compose, relational data, caching, authentication, booking orchestration, and automated testing. The travel catalog and users are fictional. Checkout uses deterministic mock payment outcomes only; this project must not be connected to real travel suppliers or payment providers.
 
 ## Current capabilities

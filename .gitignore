@@ -48,6 +48,7 @@ newUI_prototype.html
 *.log
 *.pid
 .contract-build/
+test-results/
 
 # Development plans and temporary notes
 plan.md
