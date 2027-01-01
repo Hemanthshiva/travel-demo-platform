@@ -1,0 +1,1 @@
+"""User Service Alembic migrations."""
