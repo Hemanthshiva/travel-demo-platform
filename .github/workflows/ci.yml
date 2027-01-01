@@ -63,12 +63,12 @@ jobs:
       AUTH_DEMO_CUSTOMER_PASSWORD: ${{ secrets.AUTH_DEMO_CUSTOMER_PASSWORD || '' }}
       AUTH_DEMO_ADMIN_PASSWORD: ${{ secrets.AUTH_DEMO_ADMIN_PASSWORD || '' }}
       CATALOG_BOOKING_SERVICE_TOKEN: ${{ secrets.CATALOG_BOOKING_SERVICE_TOKEN || 'ci_local_only_catalog_token' }}
-      SEARCH_GROQ_ENABLED: ${{ secrets.SEARCH_GROQ_ENABLED || 'false' }}
-      GROQ_FALLBACK_ENABLED: ${{ secrets.GROQ_FALLBACK_ENABLED || 'false' }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || '' }}
-      GROQ_MODEL: ${{ secrets.GROQ_MODEL || 'openai/gpt-oss-20b' }}
-      GROQ_MIN_RESULTS_BEFORE_FALLBACK: ${{ secrets.GROQ_MIN_RESULTS_BEFORE_FALLBACK || '4' }}
-      GROQ_CACHE_TTL_HOURS: ${{ secrets.GROQ_CACHE_TTL_HOURS || '24' }}
+      SEARCH_GROQ_ENABLED: false
+      GROQ_FALLBACK_ENABLED: false
+      GROQ_API_KEY: ""
+      GROQ_MODEL: openai/gpt-oss-20b
+      GROQ_MIN_RESULTS_BEFORE_FALLBACK: "4"
+      GROQ_CACHE_TTL_HOURS: "24"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
