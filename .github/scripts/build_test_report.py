@@ -43,18 +43,6 @@ def main() -> None:
         report["name"] = xml_path.stem.replace("-", " ").title()
         reports.append(report)
 
-    frontend_status = source / "frontend.status"
-    if frontend_status.exists():
-        code = frontend_status.read_text(encoding="utf-8").strip()
-        reports.append({
-            "name": "Frontend",
-            "tests": "See Vitest JUnit",
-            "failures": 0 if code == "0" else 1,
-            "errors": 0,
-            "skipped": 0,
-            "status": "Passed" if code == "0" else "Failed",
-        })
-
     rows = []
     for report in reports:
         status = str(report["status"])

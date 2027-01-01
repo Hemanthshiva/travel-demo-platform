@@ -145,11 +145,7 @@ jobs:
         working-directory: frontend/travel-web
         run: |
           mkdir -p ../../test-results
-          set +e
-          npm test -- --reporter=junit --outputFile=../../test-results/frontend.xml
-          status=$?
-          echo "$status" > ../../test-results/frontend.status
-          exit "$status"
+          npm test -- --reporters=junit --output-file=../../test-results/frontend.xml
 
       - name: Build frontend
         working-directory: frontend/travel-web
