@@ -1,0 +1,23 @@
+[tool.pytest.ini_options]
+testpaths = [
+  "services/tests",
+  "services/auth_service/app/tests",
+  "services/catalog_service/app/tests",
+  "services/search_service/app/tests",
+  "services/user_service/app/tests",
+  "services/payment_service/app/tests",
+  "services/booking_service/app/tests",
+]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true

@@ -1,0 +1,10 @@
+{
+  "name": "travel-app",
+  "version": "1.0.0",
+  "description": "Fictional travel booking demo monorepo",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {}
+}

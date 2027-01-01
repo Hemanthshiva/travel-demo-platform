@@ -1,0 +1,14 @@
+-r services/requirements.txt
+-r services/auth_service/requirements.txt
+-r services/catalog_service/requirements.txt
+-r services/search_service/requirements.txt
+-r services/user_service/requirements.txt
+-r services/payment_service/requirements.txt
+-r services/booking_service/requirements.txt
+black==26.5.1
+httpx==0.28.1
+mypy==2.4.0
+pytest==9.1.1
+pytest-asyncio==1.4.0
+openapi-spec-validator==0.9.0
+ruff==0.16.10
