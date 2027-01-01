@@ -145,7 +145,7 @@ npx playwright install chromium
 npm test
 ```
 
-The Playwright suite checks core search navigation and route protection on desktop, the responsive landing page on mobile, service liveness/readiness, and an end-to-end fictional Kyoto hotel booking with a deterministic mock payment. It creates a unique `.test` account per run and does not use real travel or payment providers. Failure traces, screenshots, and video are saved under `e2e/test-results/`; the interactive report is available with `npm run report`. CI also publishes a consolidated API, UI, and Integration dashboard using the existing Test Results badge above.
+The Playwright suite checks core search navigation and route protection on desktop, the responsive landing page on mobile, service liveness/readiness, and an end-to-end fictional Kyoto hotel booking with a deterministic mock payment. It creates a unique `.test` account per run and does not use real travel or payment providers. Failure traces, screenshots, and video are saved under `e2e/test-results/`; the interactive report is available with `npm run report`. CI publishes the API, UI, and Integration dashboard using the Test Results badge above. The dashboard includes an overall result donut, category pass-rate bars, outcome percentages, and searchable/filterable test details.
 
 ### Optional API testing control plane
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import math
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -59,23 +60,82 @@ def parse_junit(path: Path) -> list[dict[str, str]]:
     return cases
 
 
-def summary_card(category: str, cases: list[dict[str, str]]) -> str:
+def category_summary(category: str, cases: list[dict[str, str]]) -> dict[str, int]:
     selected = [case for case in cases if case["category"] == category]
     total = len(selected)
     failures = sum(case["status"] == "Failed" for case in selected)
     skipped = sum(case["status"] == "Skipped" for case in selected)
     passed = total - failures - skipped
-    rate = round(passed / total * 100) if total else 0
-    status = "No results" if not total else ("Needs attention" if failures else "Passing")
-    tone = "neutral" if not total else ("danger" if failures else "success")
+    return {"total": total, "passed": passed, "failed": failures, "skipped": skipped}
+
+
+def rate(value: int, total: int) -> int:
+    return round(value / total * 100) if total else 0
+
+
+def percentage_width(value: int, total: int) -> str:
+    return f"{value / total * 100:.4f}" if total else "0"
+
+
+def metric_card(label: str, value: str, caption: str, accent: str) -> str:
     return f"""
-      <article class="metric-card {tone}">
-        <div class="metric-top"><span>{html.escape(category)}</span><span class="metric-status">{status}</span></div>
-        <div class="metric-value">{passed}<small> / {total}</small></div>
-        <div class="metric-caption">passed{f" · {failures} failed" if failures else ""}{f" · {skipped} skipped" if skipped else ""}</div>
-        <div class="progress"><span style="width:{rate}%"></span></div>
-        <div class="metric-foot"><span>Pass rate</span><strong>{rate}%</strong></div>
+      <article class="metric-card">
+        <div class="metric-label"><span class="metric-dot {accent}"></span>{html.escape(label)}</div>
+        <div class="metric-value">{value}</div>
+        <div class="metric-caption">{html.escape(caption)}</div>
       </article>"""
+
+
+def donut_chart(passed: int, failed: int, skipped: int, total: int) -> str:
+    circumference = 2 * math.pi * 66
+    segments: list[str] = []
+    offset = 0.0
+    for label, amount, color in (
+        ("Passed", passed, "#23a879"),
+        ("Failed", failed, "#ed665d"),
+        ("Skipped", skipped, "#e8b94f"),
+    ):
+        length = amount / total * circumference if total else 0
+        if length:
+            segments.append(
+                f'<circle class="donut-segment" cx="90" cy="90" r="66" '
+                f'stroke="{color}" stroke-dasharray="{length:.2f} {circumference:.2f}" '
+                f'stroke-dashoffset="{-offset:.2f}" aria-label="{label}: {amount}"/>'
+            )
+        offset += length
+
+    center_label = f"{rate(passed, total)}%" if total else "—"
+    return f"""
+      <svg class="donut" viewBox="0 0 180 180" role="img"
+        aria-label="Overall pass rate {center_label}; {passed} passed, {failed} failed, {skipped} skipped">
+        <circle class="donut-track" cx="90" cy="90" r="66"/>
+        <g transform="rotate(-90 90 90)">{''.join(segments)}</g>
+        <text class="donut-rate" x="90" y="86" text-anchor="middle">{center_label}</text>
+        <text class="donut-caption" x="90" y="108" text-anchor="middle">PASS RATE</text>
+      </svg>"""
+
+
+def category_chart_row(category: str, summary: dict[str, int]) -> str:
+    total = summary["total"]
+    passed_width = percentage_width(summary["passed"], total)
+    failed_width = percentage_width(summary["failed"], total)
+    skipped_width = percentage_width(summary["skipped"], total)
+    pass_rate = rate(summary["passed"], total)
+    return f"""
+      <button class="category-chart-row" type="button" data-category-filter="{category}"
+        aria-label="Filter to {category} tests, {pass_rate}% passed" aria-pressed="false">
+        <span class="chart-row-heading"><strong>{category}</strong><span>{pass_rate}% pass</span></span>
+        <span class="stacked-track" role="img"
+          aria-label="{summary['passed']} passed, {summary['failed']} failed, {summary['skipped']} skipped">
+          <span class="stacked-segment passed" style="width:{passed_width}%"></span>
+          <span class="stacked-segment failed" style="width:{failed_width}%"></span>
+          <span class="stacked-segment skipped" style="width:{skipped_width}%"></span>
+        </span>
+        <span class="chart-row-foot">
+          <span>{summary['passed']} passed</span><span>{total} tests</span>
+          {f"<span class='failed-text'>{summary['failed']} failed</span>" if summary["failed"] else ""}
+        </span>
+      </button>"""
 
 
 def case_row(case: dict[str, str]) -> str:
@@ -83,7 +143,9 @@ def case_row(case: dict[str, str]) -> str:
     detail = html.escape(case["details"])
     details_html = f"<details><summary>Failure details</summary><pre>{detail}</pre></details>" if detail else ""
     return (
-        "<tr>"
+        f"<tr data-category=\"{html.escape(case['category'], quote=True)}\" "
+        f"data-status=\"{html.escape(case['status'], quote=True)}\" "
+        f"data-search=\"{html.escape((case['name'] + ' ' + case['suite']).lower(), quote=True)}\">"
         f"<td><span class=\"category-pill {case['category'].lower()}\">{html.escape(case['category'])}</span></td>"
         f"<td><strong>{html.escape(case['name'])}</strong><small>{html.escape(case['suite'])}</small>{details_html}</td>"
         f"<td>{html.escape(case['duration'])}s</td>"
@@ -112,6 +174,8 @@ def main() -> None:
     failures = sum(case["status"] == "Failed" for case in cases)
     skipped = sum(case["status"] == "Skipped" for case in cases)
     passed = total - failures - skipped
+    overall_rate = rate(passed, total)
+    summaries = {category: category_summary(category, cases) for category in CATEGORIES}
     overall_status = "All checks passed" if total and not failures else (
         "Failures detected" if failures else "No test results found"
     )
@@ -119,8 +183,9 @@ def main() -> None:
     run_id = html.escape(os.environ.get("GITHUB_RUN_NUMBER", "local"))
     sha = html.escape(os.environ.get("GITHUB_SHA", "local"))[:12]
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    rows = "".join(case_row(case) for case in cases) or (
-        '<tr><td colspan="4" class="empty">JUnit reports were not found for this run.</td></tr>'
+    rows = "".join(case_row(case) for case in cases)
+    empty_message = "No tests match the selected filters." if cases else (
+        "JUnit reports were not found for this run."
     )
 
     (output / "index.html").write_text(
@@ -130,82 +195,208 @@ def main() -> None:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Wayfarer · Quality dashboard</title>
+  <meta name="description" content="Interactive API, UI, and integration test results dashboard">
+  <title>Wayfarer · Test analytics</title>
   <style>
-    :root {{ color-scheme: light; --ink:#13251f; --muted:#697a74; --line:#e4ebe7; --green:#117b5b; --bg:#f4f7f5; }}
+    :root {{ color-scheme:light; --ink:#192b35; --muted:#73818a; --line:#e5e9ec; --green:#199c76; --red:#ec665e; --amber:#e6b84d; --navy:#172d39; --bg:#f3f6f7; }}
     * {{ box-sizing:border-box; }}
-    body {{ margin:0; background:radial-gradient(ellipse at 82% -10%,#dcefe7 0,transparent 34%),var(--bg); color:var(--ink); font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif; }}
-    main {{ max-width:1180px; margin:0 auto; padding:42px 28px 64px; }}
-    .topline {{ display:flex; justify-content:space-between; align-items:center; gap:20px; color:var(--muted); font-size:13px; }}
-    .brand {{ display:flex; align-items:center; gap:10px; color:var(--ink); font-size:15px; font-weight:800; letter-spacing:.04em; }}
-    .brand-mark {{ width:34px; height:34px; display:grid; place-items:center; border-radius:12px; color:white; background:linear-gradient(145deg,#168765,#0b5946); }}
-    .hero {{ margin:42px 0 28px; display:flex; justify-content:space-between; align-items:end; gap:28px; }}
-    .eyebrow {{ color:var(--green); font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }}
-    h1 {{ margin:8px 0 8px; font-size:clamp(30px,5vw,46px); line-height:1.05; letter-spacing:-.045em; }}
-    .hero p {{ margin:0; color:var(--muted); }}
-    .run-link {{ flex:none; padding:11px 16px; border-radius:10px; background:#123d32; color:white; text-decoration:none; font-weight:700; }}
-    .run-link:hover {{ background:#0b5946; }}
-    .overall {{ display:flex; align-items:center; gap:10px; margin:25px 0 14px; padding:15px 18px; border:1px solid var(--line); border-radius:14px; background:#fff; }}
-    .pulse {{ width:10px; height:10px; border-radius:50%; background:{'#dc5147' if failures else ('#1b9a6d' if total else '#99a69f')}; box-shadow:0 0 0 5px {'#fcebea' if failures else ('#e4f4ed' if total else '#eef1ef')}; }}
-    .overall strong {{ font-size:15px; }}
-    .overall span:last-child {{ margin-left:auto; color:var(--muted); font-size:13px; }}
-    .metrics {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }}
-    .metric-card {{ min-width:0; padding:20px; border:1px solid var(--line); border-radius:16px; background:#fff; box-shadow:0 8px 28px #193b2e08; }}
-    .metric-top,.metric-foot {{ display:flex; align-items:center; justify-content:space-between; gap:12px; }}
-    .metric-top>span:first-child {{ font-weight:800; }}
-    .metric-status {{ padding:4px 8px; border-radius:999px; background:#eef2f0; color:var(--muted); font-size:11px; font-weight:700; }}
-    .success .metric-status {{ color:#116347; background:#e4f4ed; }}
-    .danger .metric-status {{ color:#a8322c; background:#fcebea; }}
-    .metric-value {{ margin-top:17px; font-size:38px; line-height:1; font-weight:800; letter-spacing:-.04em; }}
-    .metric-value small {{ color:#9aa7a1; font-size:19px; font-weight:600; }}
-    .metric-caption {{ min-height:24px; margin-top:8px; color:var(--muted); font-size:13px; }}
-    .progress {{ height:5px; margin:17px 0 9px; overflow:hidden; border-radius:99px; background:#edf1ef; }}
-    .progress span {{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#2caa7d,#11694e); }}
-    .danger .progress span {{ background:#d75b51; }}
-    .metric-foot {{ color:var(--muted); font-size:12px; }} .metric-foot strong {{ color:var(--ink); }}
-    .section-head {{ display:flex; justify-content:space-between; align-items:end; gap:16px; margin:37px 0 13px; }}
-    h2 {{ margin:0; font-size:21px; letter-spacing:-.025em; }}
-    .section-head p {{ margin:3px 0 0; color:var(--muted); font-size:13px; }}
-    .table-wrap {{ overflow:hidden; border:1px solid var(--line); border-radius:14px; background:#fff; }}
+    body {{ margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif; }}
+    .masthead {{ color:#f6fafb; background:linear-gradient(115deg,#172d39,#224b56 68%,#257560); }}
+    .mast-inner,main {{ width:min(1220px,100%); margin:auto; padding-left:28px; padding-right:28px; }}
+    .mast-inner {{ min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:20px; }}
+    .brand {{ display:flex; align-items:center; gap:10px; font-size:13px; font-weight:850; letter-spacing:.1em; }}
+    .brand-mark {{ width:32px; height:32px; display:grid; place-items:center; border-radius:10px; color:#163b3a; background:#9de4c8; font-size:17px; }}
+    .run-meta {{ color:#c8d9dc; font-size:12px; }}
+    main {{ padding-top:34px; padding-bottom:60px; }}
+    .hero {{ display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:22px; }}
+    .eyebrow {{ color:#218466; font-size:10px; font-weight:850; letter-spacing:.15em; text-transform:uppercase; }}
+    h1 {{ margin:7px 0 6px; font-size:clamp(30px,4vw,43px); line-height:1.08; letter-spacing:-.045em; }}
+    .hero p,.panel-subtitle {{ margin:0; color:var(--muted); }}
+    .run-link {{ flex:none; padding:10px 15px; border-radius:10px; color:white; background:#193d48; text-decoration:none; font-weight:750; }}
+    .run-link:hover {{ background:#246354; }}
+    .overall {{ display:flex; align-items:center; gap:10px; margin:0 0 17px; padding:13px 16px; border:1px solid var(--line); border-radius:12px; background:#fff; }}
+    .pulse {{ width:9px; height:9px; border-radius:50%; background:{'#ec665e' if failures else ('#23a879' if total else '#9ba8ae')}; box-shadow:0 0 0 5px {'#fff0ef' if failures else ('#e7f7f1' if total else '#f0f3f4')}; }}
+    .overall strong {{ font-size:13px; }}
+    .overall .commit {{ margin-left:auto; color:var(--muted); font-size:12px; }}
+    code {{ color:#39728a; }}
+    .metrics {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:17px; }}
+    .metric-card,.panel {{ border:1px solid var(--line); border-radius:15px; background:white; box-shadow:0 8px 28px #1d39430a; }}
+    .metric-card {{ padding:17px 18px; }}
+    .metric-label {{ display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; font-weight:700; }}
+    .metric-dot {{ width:8px; height:8px; border-radius:50%; background:#8d9aa0; }}
+    .metric-dot.green {{ background:var(--green); }} .metric-dot.red {{ background:var(--red); }} .metric-dot.gold {{ background:var(--amber); }}
+    .metric-value {{ margin-top:11px; font-size:30px; line-height:1.1; font-weight:850; letter-spacing:-.04em; }}
+    .metric-caption {{ margin-top:5px; color:var(--muted); font-size:11px; }}
+    .visualizations {{ display:grid; grid-template-columns:minmax(320px,.9fr) minmax(0,1.4fr); gap:15px; }}
+    .panel {{ padding:20px; }}
+    .panel-heading {{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:15px; }}
+    h2 {{ margin:0; font-size:16px; letter-spacing:-.02em; }}
+    .panel-subtitle {{ margin-top:4px; font-size:11px; }}
+    .donut-layout {{ display:flex; align-items:center; justify-content:center; gap:clamp(15px,4vw,34px); min-height:190px; }}
+    .donut {{ width:174px; flex:none; overflow:visible; }}
+    .donut-track,.donut-segment {{ fill:none; stroke-width:16; }}
+    .donut-track {{ stroke:#edf1f2; }} .donut-segment {{ stroke-linecap:round; }}
+    .donut-rate {{ fill:var(--ink); font-size:27px; font-weight:850; letter-spacing:-1px; }}
+    .donut-caption {{ fill:var(--muted); font-size:8px; font-weight:800; letter-spacing:1.4px; }}
+    .legend {{ display:grid; gap:13px; min-width:110px; }}
+    .legend-item {{ display:grid; grid-template-columns:9px 1fr auto; align-items:center; gap:8px; font-size:11px; }}
+    .legend-swatch {{ width:8px; height:8px; border-radius:3px; background:var(--green); }}
+    .legend-swatch.failed {{ background:var(--red); }} .legend-swatch.skipped {{ background:var(--amber); }}
+    .legend-item span:nth-child(2) {{ color:var(--muted); }} .legend-item strong {{ font-size:12px; }}
+    .category-chart {{ display:grid; gap:7px; }}
+    .category-chart-row {{ display:block; width:100%; padding:10px 9px; border:1px solid transparent; border-radius:10px; color:var(--ink); background:transparent; text-align:left; cursor:pointer; }}
+    .category-chart-row:hover,.category-chart-row[aria-pressed="true"] {{ border-color:#dbeee7; background:#f5fbf8; }}
+    .chart-row-heading,.chart-row-foot {{ display:flex; align-items:center; justify-content:space-between; gap:10px; }}
+    .chart-row-heading strong {{ font-size:12px; }} .chart-row-heading>span {{ color:#218466; font-size:11px; font-weight:800; }}
+    .stacked-track {{ display:flex; height:9px; overflow:hidden; margin:7px 0 5px; border-radius:99px; background:#edf1f2; }}
+    .stacked-segment {{ min-width:0; height:100%; transition:width .35s ease; }} .stacked-segment.passed {{ background:var(--green); }}
+    .stacked-segment.failed {{ background:var(--red); }} .stacked-segment.skipped {{ background:var(--amber); }}
+    .chart-row-foot {{ justify-content:flex-start; color:var(--muted); font-size:10px; }} .chart-row-foot span:last-child {{ margin-left:auto; }}
+    .failed-text {{ color:#c34e47; }}
+    .outcome-panel {{ margin-top:15px; }}
+    .outcome-bar {{ display:flex; height:12px; overflow:hidden; border-radius:99px; background:#edf1f2; }}
+    .outcome-bar span {{ min-width:0; transition:width .35s ease; }} .outcome-bar .passed {{ background:var(--green); }}
+    .outcome-bar .failed {{ background:var(--red); }} .outcome-bar .skipped {{ background:var(--amber); }}
+    .outcome-legend {{ display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:12px; }}
+    .outcome-legend .legend-item {{ grid-template-columns:8px auto auto; }}
+    .section-head {{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:34px 0 13px; }}
+    .section-head p {{ margin:4px 0 0; color:var(--muted); font-size:11px; }}
+    .filter-bar {{ display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:12px; }}
+    .filter-chip {{ padding:8px 12px; border:1px solid var(--line); border-radius:9px; color:var(--muted); background:#fff; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }}
+    .filter-chip[aria-pressed="true"] {{ border-color:#b9dfd0; color:#147256; background:#eaf7f1; }}
+    .filter-select,.filter-search {{ min-height:35px; padding:7px 10px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:white; font:inherit; font-size:11px; }}
+    .filter-select {{ margin-left:auto; }} .filter-search {{ width:min(250px,100%); }}
+    .sr-only {{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }}
+    .table-wrap {{ overflow:hidden; border:1px solid var(--line); border-radius:13px; background:#fff; }}
     table {{ width:100%; border-collapse:collapse; text-align:left; }}
-    th {{ padding:12px 16px; background:#f8faf9; color:#74827c; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }}
-    td {{ padding:14px 16px; border-top:1px solid #edf1ef; vertical-align:top; }}
-    td:nth-child(2) {{ width:66%; }} td small {{ display:block; margin-top:3px; color:var(--muted); }}
-    .category-pill,.result {{ display:inline-flex; padding:4px 8px; border-radius:99px; font-size:11px; font-weight:800; }}
+    th {{ padding:11px 15px; color:#7a878e; background:#f8fafb; font-size:9px; letter-spacing:.1em; text-transform:uppercase; }}
+    td {{ padding:13px 15px; border-top:1px solid #edf0f2; vertical-align:top; font-size:12px; }}
+    td:nth-child(2) {{ width:62%; }} td small {{ display:block; margin-top:3px; color:var(--muted); font-size:10px; }}
+    .category-pill,.result {{ display:inline-flex; padding:4px 8px; border-radius:99px; font-size:9px; font-weight:850; }}
     .category-pill.api {{ color:#315f9d; background:#eaf1fc; }} .category-pill.ui {{ color:#7541a5; background:#f2eafb; }} .category-pill.integration {{ color:#14745a; background:#e5f4ed; }}
     .result.passed {{ color:#116347; background:#e4f4ed; }} .result.failed {{ color:#a8322c; background:#fcebea; }} .result.skipped {{ color:#74620e; background:#fbf4d8; }}
-    details {{ margin-top:8px; color:#a8322c; font-size:12px; }} summary {{ cursor:pointer; font-weight:700; }} pre {{ max-width:70vw; max-height:260px; overflow:auto; white-space:pre-wrap; color:#514d4d; font-size:11px; }}
-    .empty {{ padding:30px; color:var(--muted); text-align:center; }}
-    footer {{ display:flex; justify-content:space-between; gap:16px; margin-top:20px; color:var(--muted); font-size:12px; }}
-    code {{ color:#315f9d; }}
-    @media(max-width:720px) {{ main {{ padding:25px 16px 42px; }} .hero {{ align-items:start; flex-direction:column; margin-top:32px; }} .metrics {{ grid-template-columns:1fr; }} .overall {{ flex-wrap:wrap; }} .overall span:last-child {{ width:100%; margin-left:19px; }} .table-wrap {{ overflow-x:auto; }} table {{ min-width:600px; }} footer {{ flex-direction:column; }} }}
+    details {{ margin-top:8px; color:#a8322c; font-size:11px; }} summary {{ cursor:pointer; font-weight:750; }} pre {{ max-width:70vw; max-height:260px; overflow:auto; white-space:pre-wrap; color:#514d4d; font-size:10px; }}
+    .empty {{ padding:32px; color:var(--muted); text-align:center; }}
+    footer {{ display:flex; justify-content:space-between; gap:16px; margin-top:19px; color:var(--muted); font-size:10px; }}
+    [hidden] {{ display:none !important; }}
+    @media(max-width:800px) {{ .visualizations {{ grid-template-columns:1fr; }} .metrics {{ grid-template-columns:repeat(2,minmax(0,1fr)); }} }}
+    @media(max-width:560px) {{ .mast-inner,main {{ padding-left:16px; padding-right:16px; }} .mast-inner {{ min-height:58px; }} main {{ padding-top:24px; }} .hero {{ align-items:flex-start; flex-direction:column; }} .run-link {{ padding:9px 12px; }} .metrics {{ gap:8px; }} .metric-card {{ padding:14px; }} .metric-value {{ font-size:25px; }} .panel {{ padding:15px; }} .donut-layout {{ gap:13px; }} .donut {{ width:145px; }} .filter-select {{ margin-left:0; }} .filter-search {{ flex:1; }} .table-wrap {{ overflow-x:auto; }} table {{ min-width:650px; }} footer {{ flex-direction:column; }} }}
+    @media(prefers-reduced-motion:reduce) {{ *,*::before,*::after {{ scroll-behavior:auto !important; transition:none !important; }} }}
   </style>
 </head>
 <body>
-  <main>
-    <div class="topline">
-      <div class="brand"><span class="brand-mark">✦</span> WAYFARER <span style="color:#819189">/ QUALITY</span></div>
-      <span>Generated {html.escape(generated)}</span>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand"><span class="brand-mark">✦</span> WAYFARER <span style="color:#b4c7cb">/ QUALITY</span></div>
+      <span class="run-meta">RUN #{run_id} &nbsp;·&nbsp; {html.escape(generated)}</span>
     </div>
+  </header>
+  <main>
     <section class="hero">
-      <div><span class="eyebrow">Continuous quality · Run #{run_id}</span><h1>Test results at a glance.</h1><p>API, browser, and integrated service checks for the travel demo platform.</p></div>
-      <a class="run-link" href="{run_url}">View workflow run ↗</a>
+      <div><span class="eyebrow">Continuous quality · build analytics</span><h1>Test results at a glance.</h1><p>API, browser, and integrated service checks for the travel demo platform.</p></div>
+      <a class="run-link" href="{run_url}">Open workflow run ↗</a>
     </section>
-    <div class="overall"><span class="pulse"></span><strong>{overall_status}</strong><span>Commit <code>{sha}</code></span></div>
-    <section class="metrics" aria-label="Test category summaries">
-      {''.join(summary_card(category, cases) for category in CATEGORIES)}
+    <div class="overall"><span class="pulse"></span><strong>{overall_status}</strong><span class="commit">Commit <code>{sha}</code></span></div>
+    <section class="metrics" aria-label="Overall test metrics">
+      {metric_card("Total tests", str(total), f"{passed} passed · {failures} failed · {skipped} skipped", "green")}
+      {metric_card("Pass rate", f"{overall_rate}%", "Passed tests across all report types", "green")}
+      {metric_card("Failures", str(failures), "Tests requiring investigation", "red")}
+      {metric_card("Skipped", str(skipped), "Tests not executed", "gold")}
+    </section>
+    <section class="visualizations" aria-label="Visual test analytics">
+      <article class="panel">
+        <div class="panel-heading"><div><h2>Overall result mix</h2><p class="panel-subtitle">Share of completed test cases</p></div></div>
+        <div class="donut-layout">
+          {donut_chart(passed, failures, skipped, total)}
+          <div class="legend" aria-label="Overall result counts">
+            <div class="legend-item"><span class="legend-swatch"></span><span>Passed</span><strong>{passed}</strong></div>
+            <div class="legend-item"><span class="legend-swatch failed"></span><span>Failed</span><strong>{failures}</strong></div>
+            <div class="legend-item"><span class="legend-swatch skipped"></span><span>Skipped</span><strong>{skipped}</strong></div>
+          </div>
+        </div>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div><h2>Pass rate by test type</h2><p class="panel-subtitle">Select a row to filter its test cases</p></div></div>
+        <div class="category-chart">
+          {''.join(category_chart_row(category, summaries[category]) for category in CATEGORIES)}
+        </div>
+      </article>
+    </section>
+    <section class="panel outcome-panel" aria-label="Outcome percentage breakdown">
+      <div class="panel-heading"><div><h2>Outcome distribution</h2><p class="panel-subtitle">Percentage of all reported test cases</p></div></div>
+      <div class="outcome-bar" role="img" aria-label="{rate(passed, total)}% passed, {rate(failures, total)}% failed, {rate(skipped, total)}% skipped">
+        <span class="passed" style="width:{percentage_width(passed, total)}%"></span>
+        <span class="failed" style="width:{percentage_width(failures, total)}%"></span>
+        <span class="skipped" style="width:{percentage_width(skipped, total)}%"></span>
+      </div>
+      <div class="outcome-legend">
+        <div class="legend-item"><span class="legend-swatch"></span><span>Passed</span><strong>{rate(passed, total)}%</strong></div>
+        <div class="legend-item"><span class="legend-swatch failed"></span><span>Failed</span><strong>{rate(failures, total)}%</strong></div>
+        <div class="legend-item"><span class="legend-swatch skipped"></span><span>Skipped</span><strong>{rate(skipped, total)}%</strong></div>
+      </div>
     </section>
     <section>
-      <div class="section-head"><div><h2>Test case details</h2><p>{total} tests · {passed} passed · {failures} failed · {skipped} skipped</p></div></div>
+      <div class="section-head"><div><h2>Test case details</h2><p id="result-count" aria-live="polite">{total} tests · {passed} passed · {failures} failed · {skipped} skipped</p></div></div>
+      <div class="filter-bar" aria-label="Filter test cases">
+        <button class="filter-chip" type="button" data-category-filter="all" aria-pressed="true">All types</button>
+        <label class="sr-only" for="status-filter">Filter by result</label>
+        <select class="filter-select" id="status-filter">
+          <option value="all">All results</option><option value="Passed">Passed</option>
+          <option value="Failed">Failed</option><option value="Skipped">Skipped</option>
+        </select>
+        <label class="sr-only" for="test-search">Search tests</label>
+        <input class="filter-search" id="test-search" type="search" placeholder="Search test cases…">
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Type</th><th>Test case</th><th>Duration</th><th>Result</th></tr></thead>
-          <tbody>{rows}</tbody>
+          <tbody id="test-cases">
+            {rows}
+            <tr id="empty-state" hidden><td colspan="4" class="empty">{empty_message}</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
     <footer><span>Wayfarer · fictional travel data and mock-only payment tests</span><span>Workflow run {run_id} · <code>{sha}</code></span></footer>
   </main>
+  <script>
+    const rows = [...document.querySelectorAll('#test-cases tr[data-category]')];
+    const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
+    const statusFilter = document.querySelector('#status-filter');
+    const searchInput = document.querySelector('#test-search');
+    const countLabel = document.querySelector('#result-count');
+    const emptyState = document.querySelector('#empty-state');
+    const totalRows = rows.length;
+    let activeCategory = 'all';
+
+    function updateResults() {{
+      const selectedStatus = statusFilter.value;
+      const query = searchInput.value.trim().toLowerCase();
+      let visible = 0;
+      for (const row of rows) {{
+        const matches = (activeCategory === 'all' || row.dataset.category === activeCategory)
+          && (selectedStatus === 'all' || row.dataset.status === selectedStatus)
+          && (!query || row.dataset.search.includes(query));
+        row.hidden = !matches;
+        if (matches) visible += 1;
+      }}
+      countLabel.textContent = `${{visible}} of ${{totalRows}} test cases shown`;
+      emptyState.hidden = visible !== 0;
+    }}
+
+    for (const button of categoryButtons) {{
+      button.addEventListener('click', () => {{
+        activeCategory = button.dataset.categoryFilter;
+        for (const item of categoryButtons) {{
+          item.setAttribute('aria-pressed', String(item === button));
+        }}
+        updateResults();
+      }});
+    }}
+    statusFilter.addEventListener('change', updateResults);
+    searchInput.addEventListener('input', updateResults);
+    updateResults();
+  </script>
 </body>
 </html>
 """,
