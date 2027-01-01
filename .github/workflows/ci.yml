@@ -43,6 +43,13 @@ jobs:
   backend-foundation:
     name: Backend foundation
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: travel_app
+      POSTGRES_USER: travel_app
+      POSTGRES_PASSWORD: ci_local_only_password
+      AUTH_JWT_SECRET_KEY: ci_local_only_jwt_secret
+      CATALOG_BOOKING_SERVICE_TOKEN: ci_local_only_catalog_token
+      GROQ_FALLBACK_ENABLED: false
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
