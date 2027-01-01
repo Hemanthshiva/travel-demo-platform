@@ -95,7 +95,7 @@
           <div class="bundle-parts">
             <div><span class="eyebrow">{{ bundle.flight.airline_name }} · {{ bundle.flight.flight_number }}</span><h3>{{ bundle.flight.origin.city }} → {{ bundle.flight.destination.city }}</h3><p>{{ bundle.flight.departure_time | date:'EEE, d MMM · HH:mm' }} · {{ bundle.flight.duration_minutes }} min</p></div>
             <span class="plus-mark" aria-hidden="true">+</span>
-            <div><span class="eyebrow">{{ bundle.hotel.city }}@if (bundle.hotel.country) {, {{ bundle.hotel.country }} }@if (bundle.hotel.star_rating !== null) { · ★ {{ bundle.hotel.star_rating }} }</span><h3>{{ bundle.hotel.name }}</h3><p>@if (bundle.hotel.guest_rating !== null) { {{ bundle.hotel.guest_rating.toFixed(1) }} / 5 guest rating } @else { Catalog guest rating unavailable }</p></div>
+            <div><span class="eyebrow">{{ bundle.hotel.city }}@if (bundle.hotel.country) {, {{ bundle.hotel.country }} }@if (bundle.hotel.star_rating !== null) { · ★ {{ bundle.hotel.star_rating }} }</span><h3>{{ bundle.hotel.name }}</h3><p>@if (bundle.hotel.guest_rating !== null) { {{ formatRating(bundle.hotel.guest_rating) }} / 5 guest rating } @else { Catalog guest rating unavailable }</p></div>
           </div>
           <div class="bundle-prices"><span>Flight <strong>{{ bundle.flight.price | price:bundle.flight.currency }}</strong></span><span>Hotel per night <strong>{{ bundle.hotel.lowest_nightly_price | price:bundle.hotel.currency }}</strong></span><span class="muted">Prices remain in their original currencies.</span></div>
           @if (bundle.flight.source_item_id && bundle.hotel.source_item_id && bundle.flight.currency === bundle.hotel.currency) {

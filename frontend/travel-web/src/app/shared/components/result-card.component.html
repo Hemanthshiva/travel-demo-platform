@@ -29,7 +29,7 @@
   @if (hotel; as value) {
     <div class="result-art hotel-art" aria-hidden="true"><span>⌂</span><small>HOTEL</small></div>
     <div class="result-body">
-      <div class="result-main"><div><span class="eyebrow">{{ value.city }}@if (value.country) {, {{ value.country }} }</span><h3>{{ value.name }}</h3>@if (value.is_ai_generated) { <span class="example-badge">🤖 Example</span> }<p>{{ value.address }}</p></div><div class="price-block">@if (value.guest_rating !== null) { <span class="rating">★ {{ value.guest_rating.toFixed(1) }}</span> }<span class="price">{{ value.lowest_nightly_price | price:value.currency }}</span><span class="muted">{{ value.indicative_price ? 'indicative estimate per night' : 'per night' }}</span></div></div>
+      <div class="result-main"><div><span class="eyebrow">{{ value.city }}@if (value.country) {, {{ value.country }} }</span><h3>{{ value.name }}</h3>@if (value.is_ai_generated) { <span class="example-badge">🤖 Example</span> }<p>{{ value.address }}</p></div><div class="price-block">@if (value.guest_rating !== null) { <span class="rating">★ {{ formatRating(value.guest_rating) }}</span> }<span class="price">{{ value.lowest_nightly_price | price:value.currency }}</span><span class="muted">{{ value.indicative_price ? 'indicative estimate per night' : 'per night' }}</span></div></div>
       <p class="description">{{ value.description }}</p><div class="result-meta">@for (amenity of value.amenities.slice(0, 4); track amenity) { <span>{{ amenity }}</span> }</div>
     </div>
   }
@@ -43,7 +43,7 @@
           <p class="holiday-subtitle">{{ value.duration_days }} days · {{ value.package_type }}</p>
         </div>
         @if (value.rating) {
-          <div class="holiday-rating" [attr.aria-label]="'Rating ' + value.rating.toFixed(1) + ' out of 5'">★ {{ value.rating.toFixed(1) }}</div>
+          <div class="holiday-rating" [attr.aria-label]="'Rating ' + formatRating(value.rating) + ' out of 5'">★ {{ formatRating(value.rating) }}</div>
         }
       </div>
       <p class="description holiday-description">{{ value.description }}</p>

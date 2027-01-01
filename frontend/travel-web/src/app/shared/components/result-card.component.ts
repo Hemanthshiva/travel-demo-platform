@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FlightResult, HolidayResult, HotelResult, QuoteItemInput } from '../../core/models/api.models';
+import { formatRating } from '../format-rating';
 import { PricePipe } from '../pipes/price.pipe';
 
 export type TravelResult = FlightResult | HotelResult | HolidayResult;
@@ -15,6 +16,8 @@ export type ResultKind = 'flight' | 'hotel' | 'holiday';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultCardComponent {
+  readonly formatRating = formatRating;
+
   @Input({ required: true }) kind: ResultKind = 'flight';
   @Input({ required: true }) item!: TravelResult;
   @Input() isSelected = false;

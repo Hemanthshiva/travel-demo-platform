@@ -8,6 +8,7 @@ import { SearchApiService } from '../../core/services/search-api.service';
 import { CatalogHolidayResult, HolidayResult, Promotion } from '../../core/models/api.models';
 import { PricePipe } from '../../shared/pipes/price.pipe';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner.component';
+import { formatRating } from '../../shared/format-rating';
 
 @Component({
   selector: 'travel-landing',
@@ -18,6 +19,8 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingComponent {
+  readonly formatRating = formatRating;
+
   private readonly catalog = inject(CatalogApiService);
   private readonly search = inject(SearchApiService);
   private readonly destroyRef = inject(DestroyRef);

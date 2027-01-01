@@ -29,6 +29,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 import { ResultCardComponent, ResultKind, TravelResult } from '../../shared/components/result-card.component';
 import { SearchFormComponent } from '../../shared/components/search-form.component';
 import { PricePipe } from '../../shared/pipes/price.pipe';
+import { formatRating } from '../../shared/format-rating';
 
 const HOLIDAY_SEARCH_TIMEOUT_MS = 100_000;
 
@@ -45,6 +46,8 @@ const HOLIDAY_SEARCH_TIMEOUT_MS = 100_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchPageComponent {
+  readonly formatRating = formatRating;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;

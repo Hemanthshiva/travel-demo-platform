@@ -133,6 +133,20 @@ npm run build
 
 The GitHub Actions workflow runs the API testing app's lint, formatting, type checks, and tests; backend lint and tests; OpenAPI schema and compatibility checks; Angular API type generation, tests, and build; and Compose validation, stack startup, migrations, and health smoke tests.
 
+### Browser and integration tests
+
+With the Compose services running, migrations applied, and the Catalog seeded as above:
+
+```bash
+cd frontend/travel-web && npm ci
+cd ../../e2e
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The Playwright suite checks core search navigation and route protection on desktop, the responsive landing page on mobile, service liveness/readiness, and an end-to-end fictional Kyoto hotel booking with a deterministic mock payment. It creates a unique `.test` account per run and does not use real travel or payment providers. Failure traces, screenshots, and video are saved under `e2e/test-results/`; the interactive report is available with `npm run report`. CI also publishes a consolidated API, UI, and Integration dashboard using the existing Test Results badge above.
+
 ### Optional API testing control plane
 
 The standalone FastAPI app in `api-testing/` is not part of Docker Compose. It runs allowlisted, read-only HTTP checks against named profiles (`local`, and optionally `dev` or `staging`); callers cannot submit arbitrary URLs or request bodies. Keep it bound to loopback and use a unique local runner token.

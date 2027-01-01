@@ -49,6 +49,7 @@ newUI_prototype.html
 *.pid
 .contract-build/
 test-results/
+playwright-report/
 
 # Development plans and temporary notes
 plan.md

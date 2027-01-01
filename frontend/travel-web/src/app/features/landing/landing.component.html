@@ -103,7 +103,7 @@
                 <span class="package-art-place">{{ holiday.destination }}</span>
               </div>
               <div class="package-info">
-                <div class="package-meta"><span>{{ holiday.package_type }}</span>@if (holiday.is_ai_generated) { <span class="package-ai-badge">AI demo package</span> }<span>★ {{ holiday.rating?.toFixed(1) ?? 'New' }}</span></div>
+                <div class="package-meta"><span>{{ holiday.package_type }}</span>@if (holiday.is_ai_generated) { <span class="package-ai-badge">AI demo package</span> }<span>★ {{ formatRating(holiday.rating) ?? 'New' }}</span></div>
                 <h3>{{ holiday.name }}</h3>
                 <p>{{ holiday.description }}</p>
                 <div class="package-bottom"><span>{{ holiday.is_ai_generated ? 'Demo price' : 'From' }}</span><strong>{{ holiday.price | price:holiday.currency }} <small>/ person</small></strong><span class="package-arrow" aria-hidden="true">↗</span></div>

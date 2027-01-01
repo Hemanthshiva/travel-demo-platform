@@ -221,23 +221,23 @@ jobs:
           review: false
           github-token: ""
 
-  docker-stack-smoke:
-    name: 6. Docker stack and health smoke tests
+  e2e-integration:
+    name: 6. Browser end-to-end and service integration tests
     runs-on: ubuntu-latest
     needs: [backend-tests, frontend-tests]
     env:
       POSTGRES_DB: ${{ secrets.POSTGRES_DB || 'travel_app' }}
       POSTGRES_USER: ${{ secrets.POSTGRES_USER || 'travel_app' }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD || 'ci_local_only_password' }}
-      POSTGRES_HOST_PORT: ${{ secrets.POSTGRES_HOST_PORT || '5432' }}
-      REDIS_HOST_PORT: ${{ secrets.REDIS_HOST_PORT || '6379' }}
-      API_GATEWAY_PORT: ${{ secrets.API_GATEWAY_PORT || '8000' }}
-      AUTH_SERVICE_PORT: ${{ secrets.AUTH_SERVICE_PORT || '8001' }}
-      CATALOG_SERVICE_PORT: ${{ secrets.CATALOG_SERVICE_PORT || '8002' }}
-      SEARCH_SERVICE_PORT: ${{ secrets.SEARCH_SERVICE_PORT || '8003' }}
-      USER_SERVICE_PORT: ${{ secrets.USER_SERVICE_PORT || '8004' }}
-      PAYMENT_SERVICE_PORT: ${{ secrets.PAYMENT_SERVICE_PORT || '8005' }}
-      BOOKING_SERVICE_PORT: ${{ secrets.BOOKING_SERVICE_PORT || '8006' }}
+      POSTGRES_HOST_PORT: "5432"
+      REDIS_HOST_PORT: "6379"
+      API_GATEWAY_PORT: "8000"
+      AUTH_SERVICE_PORT: "8001"
+      CATALOG_SERVICE_PORT: "8002"
+      SEARCH_SERVICE_PORT: "8003"
+      USER_SERVICE_PORT: "8004"
+      BOOKING_SERVICE_PORT: "8005"
+      PAYMENT_SERVICE_PORT: "8006"
       CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS || 'http://localhost:4200' }}
       AUTH_JWT_SECRET_KEY: ${{ secrets.AUTH_JWT_SECRET_KEY || 'ci_local_only_jwt_secret' }}
       AUTH_JWT_ISSUER: ${{ secrets.AUTH_JWT_ISSUER || 'travel-app-auth-service' }}
@@ -287,6 +287,41 @@ jobs:
               "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/health/live').status == 200; assert urlopen('http://127.0.0.1:8000/health/ready').status == 200"
           done
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            e2e/package-lock.json
+            frontend/travel-web/package-lock.json
+
+      - name: Install frontend and Playwright dependencies
+        run: |
+          npm ci --prefix frontend/travel-web
+          npm ci --prefix e2e
+
+      - name: Install Playwright Chromium and system dependencies
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser, booking, and service integration tests
+        working-directory: e2e
+        env:
+          CI: "true"
+        run: npm test
+
+      - name: Upload Playwright JUnit and HTML reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-report
+          path: |
+            e2e/test-results/e2e.xml
+            e2e/playwright-report/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Stop local stack
         if: always()
         run: docker compose down --volumes
@@ -299,7 +334,7 @@ jobs:
       - backend-tests
       - frontend-tests
       - openapi-contract
-      - docker-stack-smoke
+      - e2e-integration
     if: always()
     steps:
       - name: Check out repository
@@ -350,7 +385,7 @@ jobs:
       - backend-tests
       - frontend-tests
       - openapi-contract
-      - docker-stack-smoke
+      - e2e-integration
     if: >
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
@@ -358,7 +393,7 @@ jobs:
       needs.backend-tests.result == 'success' &&
       needs.frontend-tests.result == 'success' &&
       needs.openapi-contract.result == 'success' &&
-      needs.docker-stack-smoke.result == 'success'
+      needs.e2e-integration.result == 'success'
     permissions:
       pages: write
       id-token: write
