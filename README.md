@@ -103,6 +103,52 @@ Compose starts containers but does not automatically apply application migration
 
 The optional Auth seed creates `demo.customer@example.test` and `demo.admin@example.test`; provide local `AUTH_DEMO_CUSTOMER_PASSWORD` and `AUTH_DEMO_ADMIN_PASSWORD` values before running it. There are no repository-defined default passwords. You can also register a fictional `.test` email through the UI.
 
+### Optional: enable Groq-powered AI search locally
+
+The Search service checks Catalog first. Depending on the route, it can use Groq to supplement broad holiday searches or fill eligible first-page flight/hotel searches when Catalog returns no or sparse matches. It is not called on every search, and some inventory filters disable generated suggestions. This feature is **off by default**. AI suggestions are generated demo data—not live fares, supplier inventory, or real travel offers. The authenticated booking assistant remains deterministic and does not use this key.
+
+1. **Create your own Groq API key.** Sign in or create an account at [GroqCloud](https://console.groq.com/), then open [API Keys](https://console.groq.com/keys) and create a key for your project. Store it privately (for example, in a password manager). The keys page notes that creating/managing keys may require an owner or developer role. Check your account's current [model availability, pricing, and limits](https://console.groq.com/docs/models) before using it; access and usage limits depend on your account.
+2. **Edit the root `.env` file** (the one beside `compose.yaml`) in a local editor. Do not put the key in `frontend/travel-web`, an Angular environment file, `.env.example`, source code, or a terminal command. Add or update these entries, replacing the placeholder with your own key:
+
+   ```dotenv
+   GROQ_API_KEY=replace_with_your_personal_groq_key
+   GROQ_FALLBACK_ENABLED=true
+   GROQ_MODEL=openai/gpt-oss-20b
+   GROQ_MIN_RESULTS_BEFORE_FALLBACK=4
+   GROQ_CACHE_TTL_HOURS=24
+   ```
+
+   `GROQ_API_KEY` and `GROQ_FALLBACK_ENABLED=true` are both required. The model shown is the repository default; use a model ID currently available to your account if you change it. The threshold accepts `1`–`5`, and the cache lifetime accepts `1`–`168` hours. `.env` is ignored by Git; `.env.example` intentionally contains an empty key and keeps AI disabled. If you have not created `.env` yet, copy `.env.example` once, then edit `.env`. Avoid copying the example over an existing `.env`, since that can overwrite your local settings.
+3. **Recreate only the Search container** so Docker Compose passes the updated settings to it:
+
+   ```bash
+   docker compose up -d --force-recreate search-service
+   docker compose ps search-service
+   ```
+
+   No database reset or `docker compose down --volumes` is needed. The key is provided to the Search service only; it is not built into or sent from the Angular application.
+4. **Verify configuration without printing the key:**
+
+   ```bash
+   docker compose exec -T search-service python -c 'from services.search_service.app.core.config import settings; print(f"Groq enabled: {settings.groq_fallback_enabled}; key configured: {bool(settings.groq_api_key)}; model: {settings.groq_model}")'
+   ```
+
+   Expect `Groq enabled: True` and `key configured: True`. This check prints only whether a key is configured—not the key itself.
+5. **Try a search** in the UI at `http://localhost:4200`. Search remains Catalog-first: AI is used only for eligible searches that need fallback suggestions, so a well-stocked Catalog result may not call Groq. Some inventory filters also make a search ineligible for generated suggestions. AI-generated items are labeled in the UI and remain fictional demo data.
+
+   To explicitly request a fresh holiday-search result through the local Gateway, you can also run:
+
+   ```bash
+   curl --get 'http://localhost:8000/api/v1/search/holidays' \
+     --data-urlencode 'destination=Reykjavik' \
+     --data-urlencode 'travellers=2' \
+     --data-urlencode 'groq_refresh=true'
+   ```
+
+   The response's `source` field indicates `catalog`, `groq`, or `mixed`, and generated items have `is_ai_generated: true`. `groq_refresh=true` bypasses the holiday AI cache; `nocache=true` bypasses flight/hotel caches but does not force generation when fallback conditions are not met.
+
+Search criteria such as destinations, dates, party size, and selected preferences are sent to Groq when AI fallback is used. Do not include sensitive personal information in search inputs. Review Groq's current terms and usage limits, and revoke/replace a key if it is exposed; if a key has ever been pasted into a chat or committed, rotate it before use. To return to Catalog-only searches, set `GROQ_FALLBACK_ENABLED=false` in the root `.env` and recreate the Search container again. Keep CI deterministic; do not add a personal key to the repository or GitHub Actions secrets.
+
 ### 2. Start the Angular frontend
 
 In a second terminal:
